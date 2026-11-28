@@ -100,3 +100,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      # Setelah backup aman terunggah: samakan storage dengan database. Berkas yang
+      # tidak dirujuk tabel mana pun dan berumur > 24 jam dihapus (sudah ada di backup
+      # di atas); rujukan ke berkas yang hilang dilaporkan. Log hanya berisi jumlah.
+      - name: Reconcile Storage with Database
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'zkvjudumhhnwxchhakjl' }}
+        run: node scripts/storage-reconcile.cjs --apply
