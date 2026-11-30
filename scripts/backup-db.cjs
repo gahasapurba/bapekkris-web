@@ -27,6 +27,14 @@ const triggerTag = process.env.TRIGGER_TAG || 'LOCAL';
 const triggerLabel = process.env.TRIGGER_LABEL || 'Manual (lokal)';
 const backupDir = process.env.BACKUP_DIR || path.join(__dirname, '..', 'backups');
 
+/** Every table the service role can see, from the REST schema, so a table added later is backed up too. */
+async function listTables(admin) {
+  const res = await fetch(`${admin.baseUrl}/rest/v1/`, { headers: { ...admin.headers, Accept: 'application/openapi+json' } });
+  if (!res.ok) throw new Error(`Skema REST tidak terbaca: HTTP ${res.status}`);
+  const spec = await res.json();
+  return Object.keys(spec.definitions || {}).sort();
+}
+
 async function fetchAllRows(admin, table) {
   const rows = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -80,10 +88,22 @@ async function run() {
   const storageDir = path.join(tempDir, 'storage');
   const problems = [];
 
-  console.log(`\n--- 1/3. Database (${TABLES.length} tabel) ---`);
+  // Known tables first (stable order), then any table in the database that is not listed yet
+  let tables = [...TABLES];
+  try {
+    const extra = (await listTables(admin)).filter((t) => !TABLES.includes(t));
+    if (extra.length > 0) {
+      console.log(`::warning::${extra.length} tabel belum ada di daftar TABLES (${extra.join(', ')}); tetap dibackup. Tambahkan ke TABLES dan RESTORE_ORDER.`);
+      tables = [...TABLES, ...extra];
+    }
+  } catch (err) {
+    problems.push(`Daftar tabel: ${err.message}`);
+  }
+
+  console.log(`\n--- 1/3. Database (${tables.length} tabel) ---`);
   const database = { meta: { project: admin.projectId, createdAt: new Date().toISOString(), trigger: triggerTag }, tables: {} };
   const tableStats = [];
-  for (const table of TABLES) {
+  for (const table of tables) {
     try {
       const rows = await fetchAllRows(admin, table);
       database.tables[table] = rows;
@@ -155,7 +175,7 @@ ${problems.length ? `\n### Masalah\n${problems.map((p) => `- ${p}`).join('\n')}`
   }
 }
 
-module.exports = { BUCKET, TABLES, ORDER_BY, fetchAllRows, listAllObjects, appendGithubSummary };
+module.exports = { BUCKET, TABLES, ORDER_BY, listTables, fetchAllRows, listAllObjects, appendGithubSummary };
 
 if (require.main === module) {
   run().catch((err) => {

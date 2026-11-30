@@ -32,7 +32,10 @@ async function run() {
   const admin = await resolveSupabaseAdmin();
   console.log(`=== RESTORE DATABASE dari ${file} (backup ${backup.meta?.createdAt || '?'}) ke ${admin.projectId} ===`);
   const problems = [];
-  for (const table of RESTORE_ORDER) {
+  // Tables in the backup that are not in RESTORE_ORDER (added later) go last; the audit log is never rewritten
+  const extra = Object.keys(backup.tables).filter((t) => !RESTORE_ORDER.includes(t) && t !== 'admin_audit_log');
+  if (extra.length > 0) console.log(`  ! Tabel di luar RESTORE_ORDER dipulihkan paling akhir: ${extra.join(', ')}`);
+  for (const table of [...RESTORE_ORDER, ...extra]) {
     const rows = backup.tables[table] || [];
     if (rows.length === 0) { console.log(`  · ${table}: kosong`); continue; }
     try {

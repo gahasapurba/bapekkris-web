@@ -14,7 +14,7 @@
  *        node scripts/storage-reconcile.cjs --apply    # also delete orphans
  */
 const { resolveSupabaseAdmin } = require('./supabase-admin.cjs');
-const { BUCKET, fetchAllRows, listAllObjects, appendGithubSummary } = require('./backup-db.cjs');
+const { BUCKET, listTables, fetchAllRows, listAllObjects, appendGithubSummary } = require('./backup-db.cjs');
 
 const APPLY = process.argv.includes('--apply');
 const GRACE_HOURS = Number(process.env.GRACE_HOURS || 24);
@@ -22,13 +22,6 @@ const GRACE_HOURS = Number(process.env.GRACE_HOURS || 24);
 const MAX_DELETE_SHARE = 0.5;
 const MAX_DELETE_FLOOR = 10;
 const URL_MARKER = `/storage/v1/object/public/${BUCKET}/`;
-
-async function listTables(admin) {
-  const res = await fetch(`${admin.baseUrl}/rest/v1/`, { headers: { ...admin.headers, Accept: 'application/openapi+json' } });
-  if (!res.ok) throw new Error(`Skema REST tidak terbaca: HTTP ${res.status}`);
-  const spec = await res.json();
-  return Object.keys(spec.definitions || {}).sort();
-}
 
 /** Storage paths referenced anywhere in a row (columns, arrays, nested JSON). */
 function collectRefs(value, refs) {
