@@ -32,12 +32,24 @@ async function run() {
   const admin = await resolveSupabaseAdmin();
   console.log(`=== RESTORE DATABASE dari ${file} (backup ${backup.meta?.createdAt || '?'}) ke ${admin.projectId} ===`);
   const problems = [];
+  // Columns that exist now: an older backup may hold columns dropped since (e.g. theme_settings, checked_in_by)
+  const specRes = await fetch(`${admin.baseUrl}/rest/v1/`, { headers: { ...admin.headers, Accept: 'application/openapi+json' } });
+  if (!specRes.ok) throw new Error(`Skema REST tidak terbaca: HTTP ${specRes.status}`);
+  const definitions = (await specRes.json()).definitions || {};
   // Tables in the backup that are not in RESTORE_ORDER (added later) go last; the audit log is never rewritten
   const extra = Object.keys(backup.tables).filter((t) => !RESTORE_ORDER.includes(t) && t !== 'admin_audit_log');
   if (extra.length > 0) console.log(`  ! Tabel di luar RESTORE_ORDER dipulihkan paling akhir: ${extra.join(', ')}`);
   for (const table of [...RESTORE_ORDER, ...extra]) {
-    const rows = backup.tables[table] || [];
+    if (backup.tables[table]?.length && !definitions[table]) { problems.push(`${table}: tabel tidak ada lagi di database`); continue; }
+    const known = new Set(Object.keys(definitions[table]?.properties || {}));
+    const dropped = new Set();
+    const rows = (backup.tables[table] || []).map((row) => Object.fromEntries(Object.entries(row).filter(([col]) => {
+      if (known.has(col)) return true;
+      dropped.add(col);
+      return false;
+    })));
     if (rows.length === 0) { console.log(`  · ${table}: kosong`); continue; }
+    if (dropped.size > 0) console.log(`  ! ${table}: kolom yang sudah dihapus dilewati (${[...dropped].join(', ')})`);
     try {
       for (let i = 0; i < rows.length; i += BATCH) {
         const res = await fetch(`${admin.baseUrl}/rest/v1/${table}?on_conflict=${CONFLICT_KEY[table] || 'id'}`, {

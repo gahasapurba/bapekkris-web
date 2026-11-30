@@ -258,11 +258,12 @@ CREATE TABLE IF NOT EXISTS public.easy_worship_schedules (
     title TEXT NOT NULL,
     service_date TEXT,
     items JSONB DEFAULT '[]'::jsonb,
-    theme_settings JSONB DEFAULT '{}'::jsonb,
     sort_order INT DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
+-- Tema tidak pernah disimpan bersama jadwal; kolom theme_settings dihapus (1 Des 2026)
+ALTER TABLE public.easy_worship_schedules DROP COLUMN IF EXISTS theme_settings;
 
 -- ==============================================================================
 -- INDEXING UNTUK OPTIMASI QUERY
@@ -864,9 +865,10 @@ CREATE POLICY "Admin manage media" ON storage.objects FOR ALL TO authenticated
 -- CHECK-IN KEHADIRAN DI LOKASI ACARA
 -- ==============================================================================
 ALTER TABLE public.submissions ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
-ALTER TABLE public.submissions ADD COLUMN IF NOT EXISTS checked_in_by UUID REFERENCES auth.users(id) ON DELETE SET NULL;
 ALTER TABLE public.event_rsvps ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMPTZ;
-ALTER TABLE public.event_rsvps ADD COLUMN IF NOT EXISTS checked_in_by UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+-- Siapa yang melakukan check-in tercatat di admin_audit_log; kolom checked_in_by dihapus (1 Des 2026)
+ALTER TABLE public.submissions DROP COLUMN IF EXISTS checked_in_by;
+ALTER TABLE public.event_rsvps DROP COLUMN IF EXISTS checked_in_by;
 
 -- Hasil: status = 'checked_in' (baru ditandai) | 'already' (sudah hadir sebelumnya) | 'not_found'
 CREATE OR REPLACE FUNCTION public.check_in_registration(p_event_id TEXT, p_code TEXT)
@@ -899,7 +901,7 @@ BEGIN
             RETURN QUERY SELECT 'already'::TEXT, 'rsvp'::TEXT, v_id, v_checked;
             RETURN;
         END IF;
-        UPDATE public.event_rsvps SET checked_in_at = now(), checked_in_by = auth.uid(), updated_at = now()
+        UPDATE public.event_rsvps SET checked_in_at = now(), updated_at = now()
         WHERE id = v_id RETURNING event_rsvps.checked_in_at INTO v_checked;
         RETURN QUERY SELECT 'checked_in'::TEXT, 'rsvp'::TEXT, v_id, v_checked;
         RETURN;
@@ -937,7 +939,7 @@ BEGIN
                 RETURN QUERY SELECT 'already'::TEXT, 'submission'::TEXT, v_id, v_checked;
                 RETURN;
             END IF;
-            UPDATE public.submissions SET checked_in_at = now(), checked_in_by = auth.uid(), updated_at = now()
+            UPDATE public.submissions SET checked_in_at = now(), updated_at = now()
             WHERE id = v_id RETURNING submissions.checked_in_at INTO v_checked;
             RETURN QUERY SELECT 'checked_in'::TEXT, 'submission'::TEXT, v_id, v_checked;
             RETURN;
@@ -955,9 +957,9 @@ BEGIN
     IF NOT public.can_manage_event(p_event_id) THEN
         RAISE EXCEPTION 'NOT_AUTHORIZED';
     END IF;
-    UPDATE public.event_rsvps SET checked_in_at = NULL, checked_in_by = NULL, updated_at = now()
+    UPDATE public.event_rsvps SET checked_in_at = NULL, updated_at = now()
     WHERE id = p_registration_id AND event_id = p_event_id;
-    UPDATE public.submissions s SET checked_in_at = NULL, checked_in_by = NULL, updated_at = now()
+    UPDATE public.submissions s SET checked_in_at = NULL, updated_at = now()
     FROM public.forms f
     WHERE s.id = p_registration_id AND f.id = s.form_id AND f.event_id = p_event_id;
 END;

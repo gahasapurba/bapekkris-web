@@ -75,7 +75,7 @@ ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 -- VALUES (...) ON CONFLICT (id) DO NOTHING;
 
 -- 19. easy_worship_schedules (Jadwal & Tata Ibadah EasyWorship)
--- INSERT INTO public.easy_worship_schedules (id, event_id, title, service_date, items, theme_settings, sort_order)
+-- INSERT INTO public.easy_worship_schedules (id, event_id, title, service_date, items, sort_order)
 -- VALUES (...) ON CONFLICT (id) DO NOTHING;
 
 -- 20. admin_profiles (Akun Admin & Peran). Buat user di Authentication → Users terlebih dahulu.

@@ -245,7 +245,6 @@ export type Database = {
           items: Json | null
           service_date: string | null
           sort_order: number | null
-          theme_settings: Json | null
           title: string
           updated_at: string | null
         }
@@ -256,7 +255,6 @@ export type Database = {
           items?: Json | null
           service_date?: string | null
           sort_order?: number | null
-          theme_settings?: Json | null
           title: string
           updated_at?: string | null
         }
@@ -267,7 +265,6 @@ export type Database = {
           items?: Json | null
           service_date?: string | null
           sort_order?: number | null
-          theme_settings?: Json | null
           title?: string
           updated_at?: string | null
         }
@@ -286,7 +283,6 @@ export type Database = {
           attendance_mode: string
           attendee_name: string
           checked_in_at: string | null
-          checked_in_by: string | null
           created_at: string | null
           event_id: string
           id: string
@@ -298,7 +294,6 @@ export type Database = {
           attendance_mode?: string
           attendee_name: string
           checked_in_at?: string | null
-          checked_in_by?: string | null
           created_at?: string | null
           event_id: string
           id: string
@@ -310,7 +305,6 @@ export type Database = {
           attendance_mode?: string
           attendee_name?: string
           checked_in_at?: string | null
-          checked_in_by?: string | null
           created_at?: string | null
           event_id?: string
           id?: string
@@ -851,7 +845,6 @@ export type Database = {
         Row: {
           admin_notes: string | null
           checked_in_at: string | null
-          checked_in_by: string | null
           created_at: string | null
           data: Json | null
           files: Json | null
@@ -863,7 +856,6 @@ export type Database = {
         Insert: {
           admin_notes?: string | null
           checked_in_at?: string | null
-          checked_in_by?: string | null
           created_at?: string | null
           data?: Json | null
           files?: Json | null
@@ -875,7 +867,6 @@ export type Database = {
         Update: {
           admin_notes?: string | null
           checked_in_at?: string | null
-          checked_in_by?: string | null
           created_at?: string | null
           data?: Json | null
           files?: Json | null

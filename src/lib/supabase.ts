@@ -565,7 +565,6 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       title: String(item.title || '').trim(),
       service_date: item.serviceDate || '',
       items: Array.isArray(item.items) ? item.items : [],
-      theme_settings: item.themeSettings || {},
       sort_order: Number(item.sortOrder || 0),
       updated_at: new Date().toISOString()
     }),
@@ -575,7 +574,6 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       title: row.title,
       serviceDate: row.service_date || '',
       items: Array.isArray(row.items) ? row.items : [],
-      themeSettings: row.theme_settings || {},
       sortOrder: Number(row.sort_order || 0),
       createdAt: row.created_at,
       updatedAt: row.updated_at
