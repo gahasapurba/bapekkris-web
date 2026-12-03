@@ -651,11 +651,29 @@ const SETTING_STATE_KEYS = Object.keys(SETTING_KEYS) as SettingKey[];
  * already has instead of mistaking a failed request for an empty table. Public tables are also
  * cached in localStorage for an instant first paint on the next visit.
  */
+/**
+ * Kolom pengurus yang boleh dibaca pengunjung. Nomor WhatsApp hanya untuk admin: hak baca anon atas kolom
+ * itu dicabut di database (migrasi 20261204000000), jadi pengunjung tidak boleh meminta `*`.
+ */
+export const MEMBER_PUBLIC_COLUMNS = 'id,tenure_id,division_id,sub_division_id,role_id,name,image,color,motto,responsibilities,sort_order,created_at,updated_at';
+
+async function selectFor(key: TableKey): Promise<string> {
+  if (key !== 'members') return '*';
+  const { data } = await supabase.auth.getSession();
+  return data.session ? '*' : MEMBER_PUBLIC_COLUMNS;
+}
+
+/** Salinan localStorage tidak pernah menyimpan nomor WhatsApp, juga saat admin yang memuat. */
+export function withoutWhatsapp(row: AppItem): AppItem {
+  const { whatsapp: _omit, ...rest } = row as AppItem & { whatsapp?: unknown };
+  return rest as AppItem;
+}
+
 export async function fetchTableRows(key: TableKey): Promise<AppItem[]> {
   const column = FETCH_ORDER[key];
   const { data, error } = await dynamicDb
     .from(tableFor(key))
-    .select('*')
+    .select(await selectFor(key))
     .order(column, { ascending: !DESCENDING_ORDER.has(column) });
   if (error || !Array.isArray(data)) {
     throw new Error(`Gagal memuat data ${tableFor(key)}: ${error?.message || 'respons tidak valid'}`);
@@ -663,7 +681,7 @@ export async function fetchTableRows(key: TableKey): Promise<AppItem[]> {
   // Rows come from the table that `key` maps to, so they match that mapper's row type.
   const fromDb = rowMappers[key].fromDb as (row: unknown) => AppItem;
   const rows = data.map(fromDb);
-  if (!isPrivateTableKey(key)) saveLocalCache(key, rows);
+  if (!isPrivateTableKey(key)) saveLocalCache(key, key === 'members' ? rows.map(withoutWhatsapp) : rows);
   return rows;
 }
 
