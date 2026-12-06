@@ -318,6 +318,7 @@ export default function EditItemModal() {
                   const isEventConnectedVal = editingItem.item.isEventConnected === true;
                   const eventIdVal = isEventConnectedVal ? (editingItem.item.eventId || '') : '';
                   const isLuckyDrawVal = isEventConnectedVal && editingItem.item.isLuckyDraw === true;
+                  const autoCheckInVal = isEventConnectedVal && editingItem.item.autoCheckIn === true;
                   onUpdateForm({
                     ...editingItem.item,
                     deadline: cleanDeadline,
@@ -326,7 +327,8 @@ export default function EditItemModal() {
                     maxQuota: maxQuotaVal,
                     isEventConnected: isEventConnectedVal,
                     eventId: eventIdVal,
-                    isLuckyDraw: isLuckyDrawVal
+                    isLuckyDraw: isLuckyDrawVal,
+                    autoCheckIn: autoCheckInVal
                   });
                 }
               }

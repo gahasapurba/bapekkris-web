@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS public.forms (
     max_quota INT DEFAULT 0,
     is_event_connected BOOLEAN DEFAULT false,
     is_lucky_draw BOOLEAN DEFAULT false,
+    auto_check_in BOOLEAN NOT NULL DEFAULT false,
     sort_order INT DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
@@ -498,7 +499,7 @@ CREATE POLICY "Admin manage lucky_draws" ON public.lucky_draws FOR ALL TO authen
 -- 4h. Profil admin: admin melihat profilnya sendiri, super admin mengelola semuanya
 DROP POLICY IF EXISTS "Read admin_profiles" ON public.admin_profiles;
 CREATE POLICY "Read admin_profiles" ON public.admin_profiles FOR SELECT TO authenticated
-    USING (user_id = auth.uid() OR public.is_super_admin());
+    USING (user_id = (SELECT auth.uid()) OR public.is_super_admin());
 DROP POLICY IF EXISTS "Super admin write admin_profiles" ON public.admin_profiles;
 CREATE POLICY "Super admin write admin_profiles" ON public.admin_profiles FOR ALL TO authenticated
     USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
@@ -667,6 +668,21 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 -- Pendaftaran formulir publik: kunci baris formulir agar kuota & keunikan diperiksa atomik
+-- Tanggal hari ini (WIB) berada di dalam rentang tanggal acara? (start_date/end_date disimpan 'YYYY-MM-DDTHH:MM' WIB)
+CREATE OR REPLACE FUNCTION public.is_event_day_wib(p_event_id TEXT)
+RETURNS BOOLEAN LANGUAGE sql STABLE SET search_path = public AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.events e
+        WHERE e.id = p_event_id
+          AND substring(e.start_date FROM '^\d{4}-\d{2}-\d{2}') IS NOT NULL
+          AND (now() AT TIME ZONE 'Asia/Jakarta')::date
+              BETWEEN substring(e.start_date FROM '^\d{4}-\d{2}-\d{2}')::date
+                  AND coalesce(substring(e.end_date FROM '^\d{4}-\d{2}-\d{2}'), substring(e.start_date FROM '^\d{4}-\d{2}-\d{2}'))::date
+    );
+$$;
+REVOKE ALL ON FUNCTION public.is_event_day_wib(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_event_day_wib(TEXT) TO anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.submit_form(p_form_id TEXT, p_data JSONB, p_files JSONB DEFAULT '{}'::jsonb)
 RETURNS TEXT LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -676,6 +692,7 @@ DECLARE
     v_field JSONB;
     v_value TEXT;
     v_id TEXT := 'sub-' || gen_random_uuid()::TEXT;
+    v_checked_in TIMESTAMPTZ;
 BEGIN
     IF p_data IS NULL OR jsonb_typeof(p_data) <> 'object' THEN
         RAISE EXCEPTION 'INVALID_PAYLOAD';
@@ -718,8 +735,14 @@ BEGIN
         END IF;
     END LOOP;
 
-    INSERT INTO public.submissions (id, form_id, data, files, status, admin_notes)
-    VALUES (v_id, p_form_id, p_data, coalesce(p_files, '{}'::jsonb), 'Submitted', '');
+    -- Auto check-in: only on the event day (WIB) of the connected event
+    IF v_form.auto_check_in AND v_form.is_event_connected AND v_form.event_id IS NOT NULL
+       AND public.is_event_day_wib(v_form.event_id) THEN
+        v_checked_in := now();
+    END IF;
+
+    INSERT INTO public.submissions (id, form_id, data, files, status, admin_notes, checked_in_at)
+    VALUES (v_id, p_form_id, p_data, coalesce(p_files, '{}'::jsonb), 'Submitted', '', v_checked_in);
 
     RETURN v_id;
 END;
@@ -1241,3 +1264,48 @@ ALTER TABLE public.sub_divisions DROP CONSTRAINT IF EXISTS sub_divisions_divisio
 ALTER TABLE public.sub_divisions
   ADD CONSTRAINT sub_divisions_division_id_fkey
   FOREIGN KEY (division_id) REFERENCES public.divisions(id) ON DELETE RESTRICT;
+
+-- ==============================================================================
+-- updated_at diisi database (hanya saat baris benar-benar berubah) + indeks foreign key.
+-- Sumber: supabase/migrations/20261207000000_touch_updated_at_and_fk_indexes.sql
+-- ==============================================================================
+
+CREATE OR REPLACE FUNCTION public.touch_updated_at()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $fn$
+BEGIN
+    IF to_jsonb(NEW) - 'updated_at' IS DISTINCT FROM to_jsonb(OLD) - 'updated_at' THEN
+        NEW.updated_at := now();
+    ELSE
+        NEW.updated_at := OLD.updated_at;
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public.touch_updated_at() FROM PUBLIC;
+
+DO $do$
+DECLARE r record;
+BEGIN
+    FOR r IN
+        SELECT c.table_name
+        FROM information_schema.columns c
+        JOIN information_schema.tables t USING (table_schema, table_name)
+        WHERE c.table_schema = 'public' AND c.column_name = 'updated_at' AND t.table_type = 'BASE TABLE'
+    LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_touch_updated_at ON public.%I', r.table_name);
+        EXECUTE format('CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at()', r.table_name);
+    END LOOP;
+END $do$;
+
+-- Covering indexes for foreign keys (Supabase performance advisor: unindexed_foreign_keys).
+CREATE INDEX IF NOT EXISTS idx_admin_profiles_division_id ON public.admin_profiles (division_id);
+CREATE INDEX IF NOT EXISTS idx_divisions_tenure_id ON public.divisions (tenure_id);
+CREATE INDEX IF NOT EXISTS idx_easy_worship_schedules_event_id ON public.easy_worship_schedules (event_id);
+CREATE INDEX IF NOT EXISTS idx_events_division_id ON public.events (division_id);
+CREATE INDEX IF NOT EXISTS idx_forms_event_id ON public.forms (event_id);
+CREATE INDEX IF NOT EXISTS idx_galleries_division_id ON public.galleries (division_id);
+CREATE INDEX IF NOT EXISTS idx_galleries_tenure_id ON public.galleries (tenure_id);
+CREATE INDEX IF NOT EXISTS idx_lucky_draws_form_id ON public.lucky_draws (form_id);
+CREATE INDEX IF NOT EXISTS idx_lucky_draws_submission_id ON public.lucky_draws (submission_id);
+CREATE INDEX IF NOT EXISTS idx_members_role_id ON public.members (role_id);
+CREATE INDEX IF NOT EXISTS idx_tenure_roles_tenure_id ON public.tenure_roles (tenure_id);

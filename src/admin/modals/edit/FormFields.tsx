@@ -4,7 +4,7 @@ import { Button, Field, Input, Select, Textarea, cn, useFeedback } from '../../.
 import type { FormField } from '../../../types/content';
 import { getFormFields } from '../../../utils/formMeta';
 import { isFormConnectedToEvent } from '../../../utils/quotaUtils';
-import { FORM_CATEGORIES } from '../../tabs/FormsTab';
+import { AUTO_CHECK_IN_OFF, AUTO_CHECK_IN_ON, FORM_CATEGORIES } from '../../tabs/FormsTab';
 import { CheckField, IconButton } from '../../AdminUi';
 import { useEditBinding } from './useEditBinding';
 
@@ -157,6 +157,9 @@ export default function FormFields() {
           <CheckField checked={item.isLuckyDraw === true} onChange={(checked) => set({ isLuckyDraw: checked })}
             label="Ada undian doorprize"
             description={item.isLuckyDraw ? 'Halaman statistik acara menampilkan modul undian doorprize.' : 'Halaman statistik hanya menampilkan analitik pendaftar.'} />
+          <CheckField checked={item.autoCheckIn === true} onChange={(checked) => set({ autoCheckIn: checked })}
+            label="Kiriman di hari acara otomatis tercatat hadir"
+            description={item.autoCheckIn ? AUTO_CHECK_IN_ON : AUTO_CHECK_IN_OFF} />
         </div>
       )}
 

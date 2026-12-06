@@ -13,10 +13,12 @@ import { isFormConnectedToEvent } from '../../utils/quotaUtils';
 type NewForm = {
   newFormTitle: string; newFormTenureId: string; newFormCategory: string; newFormDeadline: string; newFormSubtitle: string; newFormNotes: string;
   newFormRequiresTracking: boolean; newFormShowAnnouncement: boolean; newFormIsLimited: boolean; newFormMaxQuota: string;
-  newFormIsEventConnected: boolean; newFormEventId: string; newFormIsLuckyDraw: boolean;
+  newFormIsEventConnected: boolean; newFormEventId: string; newFormIsLuckyDraw: boolean; newFormAutoCheckIn: boolean;
 };
 
 const PER_PAGE = 6;
+export const AUTO_CHECK_IN_ON = 'Peserta yang mengirim formulir pada tanggal acara (WIB) langsung tercatat hadir; panitia tidak perlu memindai QR. Di luar tanggal acara tetap tercatat sebagai pendaftaran biasa.';
+export const AUTO_CHECK_IN_OFF = 'Kehadiran dicatat panitia dengan memindai QR peserta di halaman Check-in.';
 export const FORM_CATEGORIES: [string, string][] = [['Kegiatan & Event', 'Kegiatan & acara'], ['Rekrutmen', 'Rekrutmen & oprec'], ['Ibadah & Kebaktian', 'Ibadah & kebaktian'], ['Pelayanan & Diakonia', 'Pelayanan & diakonia'], ['Workshop & Sharing', 'Workshop & sharing']];
 // Default questions of a new form: with status tracking (NIP as search index) or a simple form.
 const TRACKED_FIELDS = [
@@ -45,7 +47,7 @@ export default function FormsTab() {
   const { handleSubmit, field, watch, setValue, clearErrors, resetToDefaults, formState: { errors } } = useAdminDraftForm<NewForm>('form', formCreateSchema, {
     newFormTitle: '', newFormTenureId: activeTenure?.id || '', newFormCategory: '', newFormDeadline: '', newFormSubtitle: '', newFormNotes: '',
     newFormRequiresTracking: true, newFormShowAnnouncement: false, newFormIsLimited: false, newFormMaxQuota: '',
-    newFormIsEventConnected: false, newFormEventId: '', newFormIsLuckyDraw: false
+    newFormIsEventConnected: false, newFormEventId: '', newFormIsLuckyDraw: false, newFormAutoCheckIn: false
   });
   const nf = watch();
 
@@ -67,6 +69,7 @@ export default function FormsTab() {
       isEventConnected: f.newFormIsEventConnected,
       eventId: f.newFormIsEventConnected ? f.newFormEventId : '',
       isLuckyDraw: f.newFormIsEventConnected && f.newFormIsLuckyDraw,
+      autoCheckIn: f.newFormIsEventConnected && f.newFormAutoCheckIn,
       fields: f.newFormRequiresTracking ? TRACKED_FIELDS : SIMPLE_FIELDS
     };
     onAddForm?.(newForm);
@@ -166,6 +169,8 @@ export default function FormsTab() {
                   )}
                   <CheckField checked={nf.newFormIsLuckyDraw} onChange={(v) => setValue('newFormIsLuckyDraw', v)} label="Ada undian doorprize"
                     description={nf.newFormIsLuckyDraw ? 'Halaman statistik acara menampilkan modul undian.' : 'Hanya statistik pendaftar.'} />
+                  <CheckField checked={nf.newFormAutoCheckIn} onChange={(v) => setValue('newFormAutoCheckIn', v)} label="Kiriman di hari acara otomatis tercatat hadir"
+                    description={nf.newFormAutoCheckIn ? AUTO_CHECK_IN_ON : AUTO_CHECK_IN_OFF} />
                 </>
               )}
             </div>

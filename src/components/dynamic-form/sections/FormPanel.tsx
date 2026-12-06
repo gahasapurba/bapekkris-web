@@ -3,16 +3,17 @@ import { AlertCircle, Check, CheckCircle2, Clock, Copy, Link2, MessageCircle, Qr
 import type { AppItem } from '../../../lib/supabase';
 import { formatDeadlineWib, formatWibEventRange, getDeadlineStatus } from '../../../utils/dateUtils';
 import { getUnifiedFormQuota } from '../../../utils/quotaUtils';
+import { autoCheckInActive, connectedEventOfForm } from '../../../utils/eventDay';
 import { Badge, Button, Card, Input, Select, Textarea, cn } from '../../../ui';
 import { DEFAULT_FILE_ACCEPT, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../formLimits';
 import { useDynamicFormContext } from '../DynamicFormContext';
 import { PostSubmissionNotes } from './PostSubmissionNotes';
 import RegistrationQr from '../../shared/RegistrationQr';
 
-function Alert({ tone, icon, children }: { tone: 'danger' | 'gold'; icon: ReactNode; children: ReactNode }) {
+function Alert({ tone, icon, children }: { tone: 'danger' | 'gold' | 'success'; icon: ReactNode; children: ReactNode }) {
   return (
     <p role="status" className={cn('flex items-start gap-2.5 rounded-md border px-4 py-3 text-left text-[0.9rem] font-medium',
-      tone === 'danger' ? 'border-danger-line bg-danger-tint text-danger' : 'border-gold-line bg-gold-tint text-gold-ink')}>
+      tone === 'danger' ? 'border-danger-line bg-danger-tint text-danger' : tone === 'success' ? 'border-success-line bg-success-tint text-success' : 'border-gold-line bg-gold-tint text-gold-ink')}>
       <span className="mt-0.5 shrink-0">{icon}</span><span>{children}</span>
     </p>
   );
@@ -35,8 +36,10 @@ function optionsOf(field: AppItem, form: AppItem, divisions: AppItem[], events: 
 }
 
 function SubmittedView() {
-  const { copiedSubId, currentForm, handleCopySubId, lastSubmittedId, setFileData, setFormData, setIsSubmitted, setStatusQuery } = useDynamicFormContext();
+  const { copiedSubId, currentForm, events, handleCopySubId, lastSubmittedId, setFileData, setFormData, setIsSubmitted, setStatusQuery } = useDynamicFormContext();
   const tracked = currentForm?.requiresTracking !== false;
+  // Same rule as submit_form: on the event day this submission was already checked in by the server
+  const checkedInEvent = autoCheckInActive(currentForm, events) ? connectedEventOfForm(currentForm, events) : null;
   const reset = () => { setIsSubmitted(false); setFormData({}); setFileData({}); };
   return (
     <div className="flex flex-col items-center gap-5 py-6 text-center">
@@ -45,6 +48,9 @@ function SubmittedView() {
         <h2 className="font-display text-[1.8rem] font-semibold text-ink">Terima kasih, formulir terkirim</h2>
         <p className="mx-auto mt-2 max-w-[52ch] text-muted">Isian Anda untuk <strong className="text-ink">“{currentForm.title}”</strong> sudah tersimpan.</p>
       </div>
+      {checkedInEvent && (
+        <Alert tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />}>Kehadiran Anda di <strong>{checkedInEvent.title}</strong> sudah tercatat. Tidak perlu check-in lagi ke panitia.</Alert>
+      )}
       {tracked ? (
         <>
           <div className="flex flex-col items-center gap-2 rounded-lg border border-line bg-page px-6 py-4">
@@ -109,6 +115,9 @@ export default function FormPanel() {
                   </Alert>
                 )}
                 {deadline.isExpired && <Alert tone="danger" icon={<AlertCircle size={17} aria-hidden="true" />}>Batas waktu pendaftaran berakhir pada {deadline.formatted}. Formulir tidak lagi menerima isian baru.</Alert>}
+                {!deadline.isExpired && !quota.isFull && autoCheckInActive(currentForm, events) && (
+                  <Alert tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />}>Formulir ini sekaligus absen kehadiran: hari ini hari acara <strong>{connectedEventOfForm(currentForm, events)?.title}</strong>. Setelah terkirim, Anda langsung tercatat hadir.</Alert>
+                )}
                 {deadline.isToday && <Alert tone="gold" icon={<Clock size={17} aria-hidden="true" />}>Hari ini hari terakhir pendaftaran ({deadline.formatted}). Kirim sebelum pukul 23.59 WIB.</Alert>}
               </div>
               <div className="flex flex-wrap justify-center gap-2">

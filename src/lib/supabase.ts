@@ -324,6 +324,8 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       max_quota: Number(item.maxQuota || 0),
       is_event_connected: Boolean(item.isEventConnected),
       is_lucky_draw: Boolean(item.isLuckyDraw),
+      // Event-day submissions are checked in by submit_form (only meaningful for event-connected forms)
+      auto_check_in: Boolean(item.isEventConnected) && item.autoCheckIn === true,
       sort_order: Number(item.sortOrder || 0),
       updated_at: new Date().toISOString()
     }),
@@ -345,6 +347,7 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       maxQuota: Number(row.max_quota || 0),
       isEventConnected: Boolean(row.is_event_connected),
       isLuckyDraw: Boolean(row.is_lucky_draw),
+      autoCheckIn: row.auto_check_in === true,
       sortOrder: Number(row.sort_order || 0),
       createdAt: row.created_at,
       updatedAt: row.updated_at

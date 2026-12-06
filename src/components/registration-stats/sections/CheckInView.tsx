@@ -122,6 +122,9 @@ export default function CheckInView() {
         <div>
           <h2 className="font-display text-[1.35rem] font-semibold text-ink">Check-in peserta</h2>
           <p className="mt-1 text-[0.9rem] text-muted">Pindai QR dari halaman pendaftaran peserta, atau ketik ID pendaftaran / NIP.</p>
+          {connectedForm?.autoCheckIn === true && (
+            <p className="mt-2 rounded-md bg-page px-3 py-2 text-[0.85rem] text-ink">Formulir ini memakai absen otomatis: peserta yang mengisi formulir pada hari acara (WIB) langsung tercatat hadir tanpa dipindai.</p>
+          )}
         </div>
 
         <div>

@@ -448,6 +448,7 @@ export type Database = {
           is_event_connected: boolean | null
           is_limited: boolean | null
           is_lucky_draw: boolean | null
+          auto_check_in: boolean
           is_open: boolean | null
           is_show_accepted: boolean | null
           max_quota: number | null
@@ -471,6 +472,7 @@ export type Database = {
           is_limited?: boolean | null
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
+          auto_check_in?: boolean
           is_show_accepted?: boolean | null
           max_quota?: number | null
           notes?: string | null
@@ -494,6 +496,7 @@ export type Database = {
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
           is_show_accepted?: boolean | null
+          auto_check_in?: boolean
           max_quota?: number | null
           notes?: string | null
           requires_tracking?: boolean | null
