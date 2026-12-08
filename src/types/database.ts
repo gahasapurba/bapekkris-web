@@ -65,6 +65,7 @@ export type Database = {
           display_name: string | null
           division_id: string | null
           email: string
+          is_owner: boolean
           role: string
           updated_at: string | null
           user_id: string
@@ -74,6 +75,7 @@ export type Database = {
           display_name?: string | null
           division_id?: string | null
           email: string
+          is_owner?: boolean
           role: string
           updated_at?: string | null
           user_id: string
@@ -83,6 +85,7 @@ export type Database = {
           display_name?: string | null
           division_id?: string | null
           email?: string
+          is_owner?: boolean
           role?: string
           updated_at?: string | null
           user_id?: string

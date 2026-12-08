@@ -58,6 +58,9 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
   }, [loadAdmins]);
 
   const divisionName = (id: string | null) => divisions.find(d => d.id === id)?.name || '-';
+  // The database enforces the same rules (migration 20261209000000); this only hides buttons that would be refused.
+  const iAmOwner = admins.some(a => a.userId === currentUserId && a.isOwner);
+  const canRevoke = (admin: AdminProfile) => admin.userId !== currentUserId && !admin.isOwner && (admin.role !== 'super_admin' || iAmOwner);
 
   const handleAssign = handleSubmit(
     async ({ email, displayName, role: selectedRole, divisionId }) => {
@@ -93,7 +96,7 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
   };
 
   return (
-    <AdminPanel title={`Kelola admin (${admins.length})`} description="Beri atau cabut akses portal. Admin Divisi hanya bisa mengelola pengurus, acara, formulir, pendaftaran, dan galeri divisinya.">
+    <AdminPanel title={`Kelola admin (${admins.length})`} description="Beri atau cabut akses portal. Admin Divisi hanya bisa mengelola pengurus, acara, formulir, pendaftaran, dan galeri divisinya. Akun Pemilik tidak dapat dicabut, dan hanya Pemilik yang dapat mencabut atau menurunkan Super Admin lain.">
       <AdminSubsection title="Beri akses admin">
         <p className="-mt-1 text-[0.86rem] text-muted">Buat akunnya dulu di Supabase → Authentication → Users, lalu masukkan email akun tersebut di sini.</p>
         <form onSubmit={handleAssign} noValidate className="grid gap-4 md:grid-cols-2">
@@ -131,10 +134,11 @@ export default function AdminAccountsPanel({ divisions = [], currentUserId, show
                     {admin.displayName || admin.email}
                     {admin.userId === currentUserId && <Badge>Anda</Badge>}
                     <Badge tone={admin.role === 'super_admin' ? 'gold' : 'navy'}>{ROLE_LABELS[admin.role]}</Badge>
+                    {admin.isOwner && <Badge tone="success">Pemilik</Badge>}
                   </p>
                   <p className="mt-0.5 text-[0.84rem] text-muted">{admin.email}{admin.role === 'division_admin' && ` · ${divisionName(admin.divisionId)}`}</p>
                 </div>
-                {admin.userId !== currentUserId && (
+                {canRevoke(admin) && (
                   <Button size="sm" variant="danger" icon={<Trash2 size={14} aria-hidden="true" />} onClick={() => handleRevoke(admin)} aria-label={`Cabut akses ${admin.email}`}>Cabut akses</Button>
                 )}
               </li>
