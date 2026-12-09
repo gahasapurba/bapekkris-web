@@ -168,10 +168,10 @@ export default function SiteHeader({
             </button>
           )}
           {onOpenQuickSearch && (
-            <button type="button" onClick={onOpenQuickSearch} aria-label="Cari (Ctrl+K)" className={cn(iconButton, 'lg:w-auto lg:gap-2 lg:px-3.5')}>
+            <button type="button" onClick={onOpenQuickSearch} aria-keyshortcuts="Control+K Meta+K" title="Cari (Ctrl+K / ⌘K)" className={cn(iconButton, 'lg:w-auto lg:gap-2 lg:px-3.5')}>
               <Search size={17} aria-hidden="true" />
-              <span className="hidden text-[0.84rem] font-medium lg:inline">Cari</span>
-              <kbd className="hidden rounded border border-line bg-subtle px-1.5 text-[0.68rem] font-semibold text-dim lg:inline">⌘K</kbd>
+              <span className="sr-only text-[0.84rem] font-medium lg:not-sr-only">Cari</span>
+              <kbd aria-hidden="true" className="hidden rounded border border-line bg-subtle px-1.5 text-[0.68rem] font-semibold text-dim lg:inline">⌘K</kbd>
             </button>
           )}
           <button type="button" onClick={onToggleTheme} aria-label={isDark ? 'Gunakan tema terang' : 'Gunakan tema gelap'} className={iconButton}>
