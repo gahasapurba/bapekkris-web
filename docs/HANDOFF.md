@@ -200,5 +200,12 @@ Terakhir diperbarui: 27 November 2026 (Fase 1–4 selesai; Master_Test_Checklist
 - Uji manual di perangkat nyata masih perlu: kamera QR, install PWA, share WhatsApp, Safari iPhone, proyektor nyata.
 - Runner (`checklist/cycle.sh`, `visual.sh`, `reset.sh`, `admin_session.sh`, `e2e/cl/*.mjs`, `build_xlsx.py`, `montage.py`) **tidak ada di Git dan sudah dihapus** (30 Nov 2026, termasuk salinannya di QuickDrop). Untuk uji ulang, buat ulang runner dan simpan di repo (`e2e/`) agar bisa dipakai lagi. Ia bekerja pada DB produksi yang sengaja dikosongkan (persetujuan 26 Nov) dan mengembalikannya ke nol setiap siklus; butuh `SUPABASE_MGMT_TOKEN` di `.env`.
 
+### Uji Chrome + Safari (10 Des 2026)
+Aturan pemilik (9 Des): **setiap perubahan wajib diuji** di Chrome dan Safari, web + ponsel, tema terang + gelap (Android/iOS/Windows/Mac lewat emulasi; jangan memasang Xcode/Android Studio).
+- Alat (tidak di package.json): `npm i --no-save playwright-core@1.65.2 axe-core`.
+- `BROWSER=chromium|webkit|android node e2e/browsers.mjs [URL]` (default produksi; `http://localhost:4174` untuk `vite preview --port 4174`): 11 halaman publik × 4 matriks: tema, konten, tanpa scroll horizontal, konsol/CSP/jaringan bersih; axe WCAG 2.1 AA di beranda & acara; tombol tema; menu navigasi; layar login `/admin`. Hanya membaca; foto storage diganti placeholder (hemat egress), `track_page_view` diblokir.
+- `node e2e/safari.mjs [URL]` = **Safari asli** lewat safaridriver (sekali: `sudo safaridriver --enable` + Safari → Develop → Allow Remote Automation), web 1440 & 390 × terang/gelap; galeri dilewati demi egress.
+- Temuan & perbaikan: tombol Cari punya `aria-label="Cari (Ctrl+K)"` yang tidak cocok dengan teks terlihat "Cari ⌘K" (WCAG 2.5.3) → nama dari teks "Cari" (sr-only di layar kecil), `aria-keyshortcuts`, `title`. Hasil: Chromium/WebKit/Android 200/0, Safari asli 100/0.
+
 ### Temuan kecil yang masih terbuka
 - Tidak ada.
