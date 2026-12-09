@@ -79,6 +79,8 @@ try {
     for (const id of PAGES) {
       const before = errors.length;
       await page.goto(`${BASE}/#${id}`, { waitUntil: 'networkidle', timeout: 45000 }).catch((e) => errors.push(`goto: ${e.message.split('\n')[0]}`));
+      // Halaman dimuat lazy: tunggu sampai konten (bukan "Memuat…") tampil.
+      await page.waitForFunction(() => ((document.querySelector('main') || document.querySelector('#root'))?.innerText || '').trim().length > 40, null, { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(400);
       const r = await page.evaluate(() => {
         const doc = document.documentElement;
