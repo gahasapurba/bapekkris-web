@@ -70,8 +70,11 @@ export default function EventFields() {
           <Input type="number" min="0" placeholder="Contoh: 15000000" value={item.totalRab ?? ''} onChange={(e) => set({ totalRab: numberOrBlank(e.target.value) })} />
         </Field>
         <Field label="Lokasi"><Input {...bind('location')} /></Field>
-        <Field label="Peserta">
+        <Field label="Sasaran peserta">
           <Input placeholder="Contoh: 150+ jemaat" value={item.peserta ?? item.kpi ?? ''} onChange={(e) => set({ peserta: e.target.value, kpi: e.target.value })} />
+        </Field>
+        <Field label="Target jumlah hadir (orang)" hint="Opsional; tampil di statistik acara">
+          <Input type="number" min="1" placeholder="Contoh: 150" value={item.attendanceTarget ?? ''} onChange={(e) => set({ attendanceTarget: e.target.value === '' ? null : Number(e.target.value) })} />
         </Field>
       </div>
 

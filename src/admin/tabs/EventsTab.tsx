@@ -13,7 +13,7 @@ import type { AppItem } from '../../lib/supabase';
 
 type EventForm = {
   eventTitle: string; eventTenureId: string; eventDivId: string; eventCategory: string; eventStartDate: string; eventEndDate: string;
-  eventLocation: string; eventKpi: string; eventRab: string; eventStatus: string; eventIsLimited: boolean; eventMaxQuota: string;
+  eventLocation: string; eventKpi: string; eventTarget: string; eventRab: string; eventStatus: string; eventIsLimited: boolean; eventMaxQuota: string;
   eventIsPublic: boolean; eventDesc: string;
 };
 
@@ -37,7 +37,7 @@ export default function EventsTab() {
     (v) => eventCreateSchema({ divisionIds: divisionsOf(v.eventTenureId).map((d) => d.id) }),
     {
       eventTitle: '', eventTenureId: activeTenure?.id || '', eventDivId: '', eventCategory: '', eventStartDate: '', eventEndDate: '',
-      eventLocation: '', eventKpi: '', eventRab: '', eventStatus: 'Upcoming', eventIsLimited: false, eventMaxQuota: '', eventIsPublic: false, eventDesc: ''
+      eventLocation: '', eventKpi: '', eventTarget: '', eventRab: '', eventStatus: 'Upcoming', eventIsLimited: false, eventMaxQuota: '', eventIsPublic: false, eventDesc: ''
     }
   );
   const ev = watch();
@@ -78,6 +78,7 @@ export default function EventsTab() {
       location: f.eventLocation.trim(),
       peserta: f.eventKpi.trim(),
       kpi: f.eventKpi.trim(),
+      attendanceTarget: Number(f.eventTarget) > 0 ? Number(f.eventTarget) : null,
       description: f.eventDesc.trim(),
       status: f.eventStatus,
       isPublic: f.eventIsPublic,
@@ -164,7 +165,8 @@ export default function EventsTab() {
               <Input type="datetime-local" value={toDatetimeLocalValue(ev.eventEndDate)} min={ev.eventStartDate ? toDatetimeLocalValue(ev.eventStartDate) : undefined} onChange={(e) => onEnd(e.target.value)} />
             </Field>
             <Field label="Lokasi"><Input placeholder="Contoh: Plaza Mandiri Lt. 3 / Zoom" {...field('eventLocation')} /></Field>
-            <Field label="Peserta"><Input placeholder="Contoh: 150+ jemaat" {...field('eventKpi')} /></Field>
+            <Field label="Sasaran peserta"><Input placeholder="Contoh: 150+ jemaat" {...field('eventKpi')} /></Field>
+            <Field label="Target jumlah hadir (orang)" hint="Opsional; tampil di statistik acara"><Input type="number" min={1} placeholder="Contoh: 150" {...field('eventTarget')} /></Field>
             <Field label="Estimasi RAB (Rp)" required error={errors.eventRab?.message} hint="Angka tanpa titik.">
               <Input type="number" min={0} inputMode="numeric" placeholder="15000000" {...field('eventRab')} />
             </Field>

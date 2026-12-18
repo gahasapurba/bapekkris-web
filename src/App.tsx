@@ -143,7 +143,7 @@ function getSubmissionFileUrls(files: unknown): string[] {
 function detachFormsFromEvent(forms: AppItem[], eventId: string, exceptFormId: string, updatedAt: string): AppItem[] {
   return forms
     .filter(f => f.id !== exceptFormId && isFormConnectedToEvent(f, eventId))
-    .map(f => ({ ...f, isEventConnected: false, eventId: '', isLuckyDraw: false, autoCheckIn: false, updatedAt }));
+    .map(f => ({ ...f, isEventConnected: false, eventId: '', isLuckyDraw: false, autoCheckIn: false, autoCheckInAnytime: false, updatedAt }));
 }
 
 const DEFAULT_PAGE_VISIBILITY: PageVisibility = {

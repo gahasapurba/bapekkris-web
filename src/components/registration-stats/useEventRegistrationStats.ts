@@ -169,12 +169,22 @@ export function useEventRegistrationStats({
   // When form is connected, follow form's limits. When not connected, follow event's limits.
   const effectiveIsLimited = connectedForm ? Boolean(connectedForm.isLimited) : Boolean(event?.isLimited);
   const effectiveMaxQuota = connectedForm ? Number(connectedForm.maxQuota || 0) : Number(event?.maxQuota || 0);
-  const totalPendaftar = connectedForm ? formSubmissions.length : initialRsvps.length;
+  // Who can check in (rejected ones left out), with this session's check-ins on top until realtime refreshes
+  const [checkInOverrides, setCheckInOverrides] = useState<Record<string, string | null>>({});
+  const attendees = useMemo<Array<{ id: string; name: string; checkedInAt: string | null }>>(() => {
+    const source = connectedForm
+      ? (formSubmissions || []).filter((s) => !isRejected(s.status)).map((s) => ({ id: s.id, name: extractParticipantName(s), checkedInAt: s.checkedInAt || null }))
+      : (initialRsvps || []).map((r) => ({ id: r.id, name: r.attendeeName || 'Peserta', checkedInAt: r.checkedInAt || null }));
+    return source.map((a) => (a.id in checkInOverrides ? { ...a, checkedInAt: checkInOverrides[a.id] } : a));
+  }, [connectedForm, formSubmissions, initialRsvps, extractParticipantName, checkInOverrides]);
+
+  // Rejected registrations free their place, as in submit_form
+  const totalPendaftar = attendees.length;
 
   const participationRate = useMemo(() => {
     if (!effectiveIsLimited || effectiveMaxQuota <= 0) return 0;
-    return Math.min(100, Math.round((totalPendaftar / effectiveMaxQuota) * 100));
-  }, [effectiveIsLimited, effectiveMaxQuota, totalPendaftar]);
+    return Math.min(100, Math.round((attendees.length / effectiveMaxQuota) * 100));
+  }, [effectiveIsLimited, effectiveMaxQuota, attendees.length]);
 
   // QR Code Generation
   const directFormUrl = useMemo(() => {
@@ -889,6 +899,8 @@ export function useEventRegistrationStats({
 
   return {
     activeAlert,
+    attendees,
+    setCheckInOverrides,
     extractParticipantName,
     initialRsvps,
     activeDiagramFieldId,

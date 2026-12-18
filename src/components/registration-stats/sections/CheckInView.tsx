@@ -1,20 +1,14 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { AlertTriangle, Camera, CameraOff, CheckCircle2, Download, RotateCcw, ScanLine, Search, XCircle } from 'lucide-react';
 import { checkInRegistration, undoCheckIn, type CheckInResult } from '../../../lib/supabase';
+import { autoCheckInMode } from '../../../utils/eventDay';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
 import { Badge, Button, Card, Field, Input, useFeedback, cn } from '../../../ui';
 import { downloadCsv } from '../../../utils/csv';
 import { useRegistrationStats } from '../RegistrationStatsContext';
+import AttendanceCounts from '../AttendanceCounts';
 import QrScanner from './QrScanner';
 import SelfCheckInPanel from '../../self-check-in/SelfCheckInPanel';
-
-const REJECTED = ['Rejected', 'Ditolak'];
-
-interface Attendee {
-  id: string;
-  name: string;
-  checkedInAt: string | null;
-}
 
 interface LastResult extends CheckInResult {
   code: string;
@@ -26,26 +20,13 @@ interface LastResult extends CheckInResult {
  * (e.g. NIP). Marks attendance through the check_in_registration RPC and shows live progress.
  */
 export default function CheckInView() {
-  const { event, connectedForm, formFields, formSubmissions, initialRsvps, extractParticipantName } = useRegistrationStats();
+  const { event, attendees, connectedForm, formFields, setCheckInOverrides } = useRegistrationStats();
   const { toast } = useFeedback();
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [lastResult, setLastResult] = useState<LastResult | null>(null);
   const [search, setSearch] = useState('');
-  // Check-ins done in this session, applied on top of the data until realtime refreshes it
-  const [overrides, setOverrides] = useState<Record<string, string | null>>({});
-
-  // Form registrations when the event has a connected form, otherwise direct RSVPs
-  const attendees: Attendee[] = useMemo(() => {
-    const source = connectedForm
-      ? (formSubmissions || []).filter((s) => !REJECTED.includes(s.status)).map((s) => ({ id: s.id, name: extractParticipantName(s), checkedInAt: s.checkedInAt || null }))
-      : (initialRsvps || []).map((r) => ({ id: r.id, name: r.attendeeName || 'Peserta', checkedInAt: r.checkedInAt || null }));
-    return source.map((a: Attendee) => (a.id in overrides ? { ...a, checkedInAt: overrides[a.id] } : a));
-  }, [connectedForm, formSubmissions, initialRsvps, extractParticipantName, overrides]);
-
-  const presentCount = attendees.filter((a) => a.checkedInAt).length;
-  const percent = attendees.length > 0 ? Math.round((presentCount / attendees.length) * 100) : 0;
   const nameOf = (id: string | null) => (id ? attendees.find((a) => a.id === id)?.name ?? null : null);
 
   const runCheckIn = async (rawCode: string) => {
@@ -56,7 +37,7 @@ export default function CheckInView() {
       const result = await checkInRegistration(event.id, code);
       setLastResult({ ...result, code, name: nameOf(result.registrationId) });
       if (result.registrationId && result.checkedInAt) {
-        setOverrides((prev) => ({ ...prev, [result.registrationId as string]: result.checkedInAt }));
+        setCheckInOverrides((prev) => ({ ...prev, [result.registrationId as string]: result.checkedInAt }));
       }
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(result.status === 'checked_in' ? 80 : [60, 60, 60]);
     } catch (err) {
@@ -75,7 +56,7 @@ export default function CheckInView() {
   const undo = async (id: string) => {
     try {
       await undoCheckIn(event.id, id);
-      setOverrides((prev) => ({ ...prev, [id]: null }));
+      setCheckInOverrides((prev) => ({ ...prev, [id]: null }));
       if (lastResult?.registrationId === id) setLastResult(null);
       toast('Check-in dibatalkan');
     } catch (err) {
@@ -125,19 +106,11 @@ export default function CheckInView() {
           <h2 className="font-display text-[1.35rem] font-semibold text-ink">Check-in peserta</h2>
           <p className="mt-1 text-[0.9rem] text-muted">Pindai QR dari halaman pendaftaran peserta, atau ketik ID pendaftaran / NIP.</p>
           {connectedForm?.autoCheckIn === true && (
-            <p className="mt-2 rounded-md bg-page px-3 py-2 text-[0.85rem] text-ink">Formulir ini memakai absen otomatis: peserta yang mengisi formulir pada hari acara (WIB) langsung tercatat hadir tanpa dipindai.</p>
+            <p className="mt-2 rounded-md bg-page px-3 py-2 text-[0.85rem] text-ink">{autoCheckInMode(connectedForm) === 'anytime' ? 'Formulir ini memakai absen otomatis: setiap pendaftar baru langsung tercatat hadir, kapan pun mengisi.' : 'Formulir ini memakai absen otomatis: peserta yang mengisi formulir pada hari acara (WIB) langsung tercatat hadir tanpa dipindai.'}</p>
           )}
         </div>
 
-        <div>
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[0.78rem] font-semibold uppercase tracking-wide text-dim">Sudah hadir</p>
-            <p className="font-display text-[1.6rem] font-semibold leading-none text-ink">{presentCount}<span className="text-[1rem] text-muted"> / {attendees.length}</span></p>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-label="Persentase kehadiran" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-success transition-[width] duration-500" style={{ width: `${percent}%` }} />
-          </div>
-        </div>
+        <AttendanceCounts />
 
         {isCameraOpen && <QrScanner onDetected={runCheckIn} paused={isBusy} />}
         <Button variant={isCameraOpen ? 'secondary' : 'primary'} icon={isCameraOpen ? <CameraOff size={16} aria-hidden="true" /> : <Camera size={16} aria-hidden="true" />}

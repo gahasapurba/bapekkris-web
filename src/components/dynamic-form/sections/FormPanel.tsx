@@ -116,7 +116,7 @@ export default function FormPanel() {
                 )}
                 {deadline.isExpired && <Alert tone="danger" icon={<AlertCircle size={17} aria-hidden="true" />}>Batas waktu pendaftaran berakhir pada {deadline.formatted}. Formulir tidak lagi menerima isian baru.</Alert>}
                 {!deadline.isExpired && !quota.isFull && autoCheckInActive(currentForm, events) && (
-                  <Alert tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />}>Formulir ini sekaligus absen kehadiran: hari ini hari acara <strong>{connectedEventOfForm(currentForm, events)?.title}</strong>. Setelah terkirim, Anda langsung tercatat hadir.</Alert>
+                  <Alert tone="success" icon={<CheckCircle2 size={17} aria-hidden="true" />}>Formulir ini sekaligus absen kehadiran: {currentForm.autoCheckInAnytime ? 'untuk acara' : 'hari ini hari acara'} <strong>{connectedEventOfForm(currentForm, events)?.title}</strong>. Setelah terkirim, Anda langsung tercatat hadir.</Alert>
                 )}
                 {deadline.isToday && <Alert tone="gold" icon={<Clock size={17} aria-hidden="true" />}>Hari ini hari terakhir pendaftaran ({deadline.formatted}). Kirim sebelum pukul 23.59 WIB.</Alert>}
               </div>

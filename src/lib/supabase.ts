@@ -244,6 +244,7 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       end_date: item.endDate || null,
       location: item.location || null,
       peserta: item.peserta || null,
+      attendance_target: Math.floor(Number(item.attendanceTarget)) > 0 ? Math.floor(Number(item.attendanceTarget)) : null,
       description: item.description || null,
       total_rab: Number(item.totalRab || 0),
       status: item.status || 'Upcoming',
@@ -263,6 +264,7 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       endDate: row.end_date || '',
       location: row.location || '',
       peserta: row.peserta || '',
+      attendanceTarget: row.attendance_target ?? null,
       description: row.description || '',
       totalRab: Number(row.total_rab || 0),
       status: row.status || 'Upcoming',
@@ -326,6 +328,7 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       is_lucky_draw: Boolean(item.isLuckyDraw),
       // Event-day submissions are checked in by submit_form (only meaningful for event-connected forms)
       auto_check_in: Boolean(item.isEventConnected) && item.autoCheckIn === true,
+      auto_check_in_anytime: Boolean(item.isEventConnected) && item.autoCheckIn === true && item.autoCheckInAnytime === true,
       sort_order: Number(item.sortOrder || 0),
       updated_at: new Date().toISOString()
     }),
@@ -348,6 +351,7 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       isEventConnected: Boolean(row.is_event_connected),
       isLuckyDraw: Boolean(row.is_lucky_draw),
       autoCheckIn: row.auto_check_in === true,
+      autoCheckInAnytime: row.auto_check_in_anytime === true,
       sortOrder: Number(row.sort_order || 0),
       createdAt: row.created_at,
       updatedAt: row.updated_at

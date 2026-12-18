@@ -327,6 +327,7 @@ export type Database = {
       }
       events: {
         Row: {
+          attendance_target: number | null
           category: string | null
           created_at: string | null
           description: string | null
@@ -347,6 +348,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          attendance_target?: number | null
           category?: string | null
           created_at?: string | null
           description?: string | null
@@ -367,6 +369,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          attendance_target?: number | null
           category?: string | null
           created_at?: string | null
           description?: string | null
@@ -452,6 +455,7 @@ export type Database = {
           is_limited: boolean | null
           is_lucky_draw: boolean | null
           auto_check_in: boolean
+          auto_check_in_anytime: boolean
           is_open: boolean | null
           is_show_accepted: boolean | null
           max_quota: number | null
@@ -476,6 +480,7 @@ export type Database = {
           is_lucky_draw?: boolean | null
           is_open?: boolean | null
           auto_check_in?: boolean
+          auto_check_in_anytime?: boolean
           is_show_accepted?: boolean | null
           max_quota?: number | null
           notes?: string | null
@@ -500,6 +505,7 @@ export type Database = {
           is_open?: boolean | null
           is_show_accepted?: boolean | null
           auto_check_in?: boolean
+          auto_check_in_anytime?: boolean
           max_quota?: number | null
           notes?: string | null
           requires_tracking?: boolean | null

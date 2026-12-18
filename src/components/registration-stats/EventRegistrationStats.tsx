@@ -1,4 +1,5 @@
-import { AlertCircle, ArrowLeft, Calendar, CheckCircle2, Clock, ExternalLink, Link2, Lock, MapPin, Users } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Calendar, Clock, ExternalLink, Link2, Lock, MapPin } from 'lucide-react';
+import AttendanceCounts from './AttendanceCounts';
 import { formatToIndonesianDate, formatWibEventRange, getDeadlineStatus } from '../../utils/dateUtils';
 import { Badge, Button, EmptyState, cn } from '../../ui';
 import { useEventRegistrationStats, type UseEventRegistrationStatsProps } from './useEventRegistrationStats';
@@ -120,32 +121,9 @@ export default function EventRegistrationStats(props: UseEventRegistrationStatsP
           )}
         </header>
 
-        <section aria-label="Ringkasan peserta" className="rounded-xl border border-line bg-surface p-5 shadow-card md:p-7">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="text-[0.78rem] font-semibold uppercase tracking-wide text-dim">Total peserta terdaftar</p>
-              <p className="mt-1 flex flex-wrap items-baseline gap-2">
-                <span className="font-display text-[clamp(2.6rem,6vw,3.8rem)] font-semibold leading-none text-ink">{totalPendaftar}</span>
-                <span className="text-[1.05rem] text-muted">{hasQuota ? `dari ${effectiveMaxQuota} kuota` : 'peserta'}</span>
-              </p>
-            </div>
-            {hasQuota ? (
-              <div className="flex items-center gap-3">
-                <span className="flex size-11 items-center justify-center rounded-full bg-gold-tint text-gold-ink"><Users size={20} aria-hidden="true" /></span>
-                <div>
-                  <p className="text-[0.78rem] font-semibold uppercase tracking-wide text-dim">Keterisian</p>
-                  <p className="font-display text-[2rem] font-semibold leading-none text-ink">{participationRate}%</p>
-                </div>
-              </div>
-            ) : (
-              <Badge tone="success"><CheckCircle2 size={14} aria-hidden="true" />Tanpa batas kuota</Badge>
-            )}
-          </div>
-          {hasQuota && (
-            <div className="mt-5 h-2 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-label="Keterisian kuota" aria-valuenow={Number(participationRate)} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full rounded-full bg-gold transition-[width] duration-500" style={{ width: `${Math.min(100, Number(participationRate) || 0)}%` }} />
-            </div>
-          )}
+        <section aria-label="Ringkasan peserta" className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-card md:p-7">
+          <AttendanceCounts />
+          <p className="border-t border-line pt-3 text-[0.84rem] text-muted">{hasQuota ? `Kuota pendaftaran ${effectiveMaxQuota} orang, terisi ${participationRate}%` : 'Tanpa batas kuota pendaftaran'}</p>
         </section>
 
         <ViewSwitcher />
