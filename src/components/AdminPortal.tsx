@@ -85,12 +85,12 @@ export default function AdminPortal(props: AdminPortalProps) {
             <Button size="sm" variant="secondary" icon={<RefreshCw size={14} aria-hidden="true" />} onClick={() => setDeleteConfirm({ type: 'reset_all', id: 'reset', name: 'Sync Data' })} title="Kosongkan cache lokal dan muat ulang data terbaru">Sinkronkan</Button>
           )}
           <Button size="sm" variant="secondary" icon={<KeyRound size={14} aria-hidden="true" />} onClick={() => setIsChangePasswordOpen(true)}>Ganti password</Button>
-          <Button size="sm" variant="danger" icon={<LogOut size={14} aria-hidden="true" />} onClick={handleLogoutClick} className="lg:hidden">Keluar</Button>
+          <Button size="sm" variant="danger" icon={<LogOut size={14} aria-hidden="true" />} onClick={handleLogoutClick}>Keluar</Button>
         </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[248px_minmax(0,1fr)]">
-      <AdminTabNavigation onLogout={handleLogoutClick} />
+      <AdminTabNavigation />
       <div className="flex min-w-0 flex-col gap-6">
       <AdminSummaryBar />
 

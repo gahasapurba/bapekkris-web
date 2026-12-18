@@ -1,4 +1,4 @@
-import { Activity, Award, BarChart3, BookOpen, History, Calendar, CalendarDays, ClipboardList, Download, Eye, FileCheck2, HandHeart, Image as ImageIcon, Layers, LogOut, MessageSquare, MonitorPlay, Music, Shield, ShieldCheck, Target, Users } from 'lucide-react';
+import { Activity, Award, BarChart3, BookOpen, History, Calendar, CalendarDays, ClipboardList, Download, Eye, FileCheck2, HandHeart, Image as ImageIcon, Layers, MessageSquare, MonitorPlay, Music, Shield, ShieldCheck, Target, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Sheet, cn } from '../ui';
 import { DIVISION_ADMIN_TABS } from './adminConstants';
@@ -7,7 +7,7 @@ import { useAdminPortal } from './AdminPortalContext';
 type TabItem = { id: string; label: string; icon: LucideIcon; count?: number };
 
 /** Grouped admin navigation: sticky sidebar on desktop, a Sheet on smaller screens. */
-export default function AdminTabNavigation({ onLogout }: { onLogout?: () => void }) {
+export default function AdminTabNavigation() {
   const {
     activeTab, applications, brandAssets, devotions, divisions, easyWorshipSchedules, events, faqs, forms, galleries,
     isAdminMobileMenuOpen, isSuperAdmin, members, setActiveTab, setIsAdminMobileMenuOpen, submissions, tenureRoles, tenures, worshipSongs
@@ -82,13 +82,6 @@ export default function AdminTabNavigation({ onLogout }: { onLogout?: () => void
       <aside className="hidden lg:block">
         <div className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col gap-4 overflow-y-auto rounded-lg border border-line bg-surface p-3 shadow-card">
           {list()}
-          {onLogout && (
-            <div className="border-t border-line pt-3">
-              <button type="button" onClick={onLogout} className="flex w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-3 py-2 text-[0.88rem] font-medium text-danger hover:bg-danger-tint">
-                <LogOut size={16} aria-hidden="true" />Keluar
-              </button>
-            </div>
-          )}
         </div>
       </aside>
 
