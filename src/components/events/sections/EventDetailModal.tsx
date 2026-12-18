@@ -101,7 +101,7 @@ export default function EventDetailModal() {
             </div>
             {rsvpSuccess && (
               <p role="status" className="flex items-center gap-2 rounded-md border border-success-line bg-success-tint px-4 py-3 text-[0.9rem] font-semibold text-success">
-                <CheckCircle2 size={17} aria-hidden="true" />Kehadiran Anda sudah tercatat.
+                <CheckCircle2 size={17} aria-hidden="true" />{lastRsvpCode ? 'Pendaftaran Anda tercatat. Tunjukkan QR ini saat tiba di lokasi.' : 'Pendaftaran Anda tercatat.'}
               </p>
             )}
             {lastRsvpCode && <RegistrationQr code={lastRsvpCode} />}

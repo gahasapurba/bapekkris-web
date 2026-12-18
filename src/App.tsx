@@ -26,7 +26,8 @@ const PAGE_LOADERS = {
   assets: () => import('./components/assets/AssetKitSection'),
   form: () => import('./components/dynamic-form/DynamicFormSection'),
   admin: () => import('./components/AdminPortal'),
-  'event-stats': () => import('./components/registration-stats/EventRegistrationStats')
+  'event-stats': () => import('./components/registration-stats/EventRegistrationStats'),
+  absen: () => import('./components/self-check-in/SelfCheckInPage')
 };
 PAGE_LOADERS[parseLocationRoute(window.location).tab as keyof typeof PAGE_LOADERS]?.().catch(() => { /* retried by React.lazy on render */ });
 
@@ -43,6 +44,7 @@ const AssetKitSection = lazy(PAGE_LOADERS.assets);
 const DynamicFormSection = lazy(PAGE_LOADERS.form);
 const AdminPortal = lazy(PAGE_LOADERS.admin);
 const EventRegistrationStats = lazy(PAGE_LOADERS['event-stats']);
+const SelfCheckInPage = lazy(PAGE_LOADERS.absen);
 
 import {
   supabase,
@@ -758,6 +760,16 @@ function MainApp() {
       oldUrls.filter(url => !newUrls.includes(url)).forEach(deleteMediaFromCloud);
     }
   };
+  /** Doorprize: exclude registrants from (or return them to) the draw. Returns false when saving failed. */
+  const handleSetDrawExclusion = async (submissionIds: string[], excluded: boolean): Promise<boolean> => {
+    const ids = new Set(submissionIds.map(String));
+    const now = new Date().toISOString();
+    const changed = submissions.filter(s => ids.has(String(s.id)) && Boolean(s.drawExcluded) !== excluded)
+      .map(s => ({ ...s, drawExcluded: excluded, drawExcludedAt: excluded ? now : null, updatedAt: now }));
+    if (!changed.length) return true;
+    setSubmissions(prev => replaceById(prev, changed));
+    return persist(excluded ? 'Pengecualian peserta undian' : 'Pengembalian peserta undian', () => saveRows('submissions', changed));
+  };
   const handleDeleteSubmission = async (subId: string) => {
     const fileUrls = getSubmissionFileUrls(submissions.find(s => s.id === subId)?.files);
     setSubmissions(prev => prev.filter(s => s.id !== subId));
@@ -980,8 +992,8 @@ function MainApp() {
   // If currentTab is a public page that has been hidden, automatically fall back to the first visible page
   const effectiveTab = currentTab === 'admin'
     ? 'admin'
-    : currentTab === 'event-stats'
-      ? 'event-stats'
+    : currentTab === 'event-stats' || currentTab === 'absen'
+      ? currentTab
       : (allPagesHidden
           ? 'all-hidden'
           : (isPageVisible(currentTab)
@@ -1114,6 +1126,8 @@ function MainApp() {
             />
           )}
 
+          {effectiveTab === 'absen' && <SelfCheckInPage token={route.checkInToken || ''} />}
+
           {effectiveTab === 'event-stats' && !isAdmin && (
             <AdminOnlyNotice
               isLoading={adminSession.status === 'loading'}
@@ -1133,6 +1147,7 @@ function MainApp() {
               onAddLuckyDraw={handleAddLuckyDraw}
               onDeleteLuckyDraw={handleDeleteLuckyDraw}
               onResetLuckyDraw={handleResetLuckyDraw}
+              onSetDrawExclusion={handleSetDrawExclusion}
               onBack={() => setCurrentTab('event')}
               onNavigateForm={(fId) => setCurrentTab('form', fId)}
             />

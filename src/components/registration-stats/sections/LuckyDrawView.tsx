@@ -1,15 +1,17 @@
 import { Award, ChevronDown, ChevronUp, ChevronsUpDown, Clock, Download, Gift, RotateCcw, Search, Sparkles, Trash2, Trophy } from 'lucide-react';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
 import { Badge, Button, Field, Input, Pagination, Select, cn } from '../../../ui';
+import { Switch } from '../../../admin/AdminUi';
 import { useRegistrationStats } from '../RegistrationStatsContext';
+import DrawParticipants from './DrawParticipants';
 
 const selectClass = 'h-10 max-w-full cursor-pointer rounded-full border border-line bg-surface pl-3.5 pr-3 text-[0.84rem] font-medium text-ink hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-ink';
 
 export default function LuckyDrawView() {
   const {
-    allCandidates, formFields, countdown, drawCount, dropdownFields, eligiblePool, eventWinners, filteredWinners, getDropdownOptions,
+    allCandidates, formFields, countdown, drawCount, dropdownFields, eligiblePool, eventWinners, excludedCandidates, filteredWinners, getDropdownOptions,
     handleDrawCountChange, handleExportWinnersCsv, handleResetWinnerFilters, handleRunLuckyDraw, handleWinnerHeaderSort, hasActiveWinnerFilters,
-    isRolling, paginatedWinners, prizeName, rollingName, selectedDrawFieldId, setPrizeName, setResetConfirmOpen, setSelectedDrawFieldId,
+    isRolling, paginatedWinners, presentOnly, setPresentOnly, prizeName, rollingName, selectedDrawFieldId, setPrizeName, setResetConfirmOpen, setSelectedDrawFieldId,
     setWinnerCurrentPage, setWinnerDropdownFilters, setWinnerPageSize, setWinnerPrizeFilter, setWinnerSearchQuery, setWinnerToDelete,
     totalFilteredWinners, totalWinnerPages, uniquePrizeNames, winnerCurrentPage, winnerDropdownFilters, winnerPageSize, winnerPrizeFilter,
     winnerSearchPlaceholder, winnerSearchQuery, winnerSortConfig
@@ -42,10 +44,11 @@ export default function LuckyDrawView() {
           <div>
             <p className="inline-flex items-center gap-1.5 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-gold-ink"><Trophy size={14} aria-hidden="true" />Doorprize</p>
             <h2 id="draw-title" className="mt-1 font-display text-[1.6rem] font-semibold text-ink">Undian doorprize</h2>
-            <p className="text-[0.88rem] text-muted">Kandidat diambil hanya dari pendaftar formulir acara ini.</p>
+            <p className="text-[0.88rem] text-muted">Kandidat diambil hanya dari pendaftar formulir acara ini. Peserta yang ditolak atau dikecualikan tidak ikut diundi.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {stat('Pendaftar', allCandidates.length, 'border-line bg-subtle text-ink')}
+            {stat('Dikecualikan', excludedCandidates.length, 'border-line bg-subtle text-ink')}
             {stat('Sudah menang', eventWinners.length, 'border-gold-line bg-gold-tint text-ink')}
             {stat('Siap diundi', eligiblePool.length, 'border-success-line bg-success-tint text-ink')}
           </div>
@@ -55,7 +58,7 @@ export default function LuckyDrawView() {
           <Field label="Nama hadiah / sesi">
             <Input value={prizeName} onChange={(e) => setPrizeName(e.target.value)} placeholder="Contoh: Hadiah utama" />
           </Field>
-          <Field label="Jumlah pemenang kali ini" hint={`Maksimal ${eligiblePool.length} (yang belum menang)`}>
+          <Field label="Jumlah pemenang kali ini" hint={`Maksimal ${eligiblePool.length} ${presentOnly ? '(sudah hadir, belum menang, tidak dikecualikan)' : '(belum menang dan tidak dikecualikan)'}`}>
             <Input type="number" min={1} max={Math.max(1, eligiblePool.length)} value={drawCount} onChange={(e) => handleDrawCountChange(e.target.value)} />
           </Field>
           <Field label="Data yang diacak di layar" hint="Nilai pertanyaan ini yang muncul saat pengundian.">
@@ -63,6 +66,14 @@ export default function LuckyDrawView() {
                 {formFields.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
               </Select>
           </Field>
+        </div>
+
+        <div className="flex items-start justify-between gap-4 rounded-lg border border-line bg-page px-4 py-3">
+          <div>
+            <p className="font-semibold text-ink">Hanya undi yang sudah hadir</p>
+            <p className="text-[0.86rem] text-muted">Peserta yang belum check-in tidak ikut diundi. Matikan untuk mengundi semua pendaftar.</p>
+          </div>
+          <Switch checked={presentOnly} onChange={(v) => { if (!isRolling) setPresentOnly(v); }} label="Hanya undi yang sudah hadir" />
         </div>
 
         <div className={cn('relative flex flex-col items-center rounded-xl border-2 bg-[#0b1424] px-5 py-10 text-center text-white md:py-14', isRolling ? 'border-[#e3b341]' : 'border-dashed border-[rgba(227,179,65,0.45)]')}>
@@ -75,7 +86,7 @@ export default function LuckyDrawView() {
             {isRolling ? 'Mengacak pendaftar…' : <span className="inline-flex items-center gap-1.5"><Gift size={14} aria-hidden="true" />{prizeName}</span>}
           </p>
           <p className="mt-4 max-w-full break-words font-display text-[clamp(1.8rem,6vw,3.6rem)] font-semibold leading-tight" aria-live="polite">
-            {isRolling ? rollingName : (eligiblePool.length === 0 ? 'Semua pendaftar sudah menang' : 'Siap mengundi')}
+            {isRolling ? rollingName : (eligiblePool.length === 0 ? (presentOnly ? 'Belum ada peserta hadir yang bisa diundi' : excludedCandidates.length || !allCandidates.length ? 'Tidak ada kandidat tersisa' : 'Semua pendaftar sudah menang') : 'Siap mengundi')}
           </p>
           <p className="mt-3 text-[0.9rem] text-[rgba(255,255,255,0.72)]">{eligiblePool.length} kandidat siap diundi</p>
           <Button variant="gold" size="lg" className="mt-7" loading={isRolling} disabled={isRolling || eligiblePool.length === 0}
@@ -84,6 +95,8 @@ export default function LuckyDrawView() {
           </Button>
         </div>
       </section>
+
+      <DrawParticipants />
 
       <section aria-labelledby="winners-title" className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-card md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

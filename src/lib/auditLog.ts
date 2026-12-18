@@ -31,7 +31,7 @@ export const AUDIT_PAGE_SIZE = 25;
 /** Indonesian names of the logged tables. */
 export const AUDIT_TABLE_LABELS: Record<string, string> = {
   tenures: 'Periode kepengurusan', tenure_roles: 'Role & jabatan', divisions: 'Divisi', sub_divisions: 'Sub-divisi',
-  members: 'Pengurus', events: 'Acara', galleries: 'Galeri', forms: 'Formulir', submissions: 'Data pendaftaran',
+  members: 'Pengurus', events: 'Acara', galleries: 'Galeri', forms: 'Formulir', submissions: 'Data pendaftaran', event_self_check_in: 'Absen mandiri',
   lucky_draws: 'Undian doorprize', event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset & logo',
   page_settings: 'Pengaturan situs', daily_devotions: 'Renungan', worship_songs: 'Lagu', easy_worship_schedules: 'Jadwal EasyWorship',
   admin_profiles: 'Akun admin', prayer_requests: 'Pokok doa'

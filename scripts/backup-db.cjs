@@ -15,7 +15,8 @@ const BUCKET = 'bapekkris-media';
 const TABLES = [
   'tenures', 'tenure_roles', 'divisions', 'sub_divisions', 'members', 'events', 'galleries', 'forms',
   'submissions', 'lucky_draws', 'event_rsvps', 'faqs', 'brand_assets', 'page_settings', 'daily_devotions',
-  'worship_songs', 'easy_worship_schedules', 'admin_profiles', 'prayer_requests', 'page_view_daily', 'admin_audit_log'
+  'worship_songs', 'easy_worship_schedules', 'admin_profiles', 'prayer_requests', 'page_view_daily', 'admin_audit_log',
+  'event_self_check_in'
 ];
 // Stable paging needs an order; tables without an `id` column use their primary key
 const ORDER_BY = { page_settings: 'key', admin_profiles: 'user_id', page_view_daily: 'day,page' };

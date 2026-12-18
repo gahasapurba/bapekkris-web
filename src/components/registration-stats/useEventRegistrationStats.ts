@@ -12,6 +12,8 @@ import { DIAGRAM_COLORS } from './constants';
 import { downloadCsv } from '../../utils/csv';
 import { fieldValue, participantInfo, participantName, winnerNameFrom, type SubmissionData } from '../../utils/participantInfo';
 import { downloadBlob } from '../../utils/download';
+import { drawStatus, isRejected, loadPresentOnly, savePresentOnly, submissionIdsOf, type DrawCandidate } from './drawPool';
+import { queryClient, queryKeys } from '../../lib/queries';
 
 export interface UseEventRegistrationStatsProps {
   eventId: string | null;
@@ -23,6 +25,7 @@ export interface UseEventRegistrationStatsProps {
   onAddLuckyDraw?: (draws: AppItem[]) => void;
   onDeleteLuckyDraw?: (drawId: string) => void;
   onResetLuckyDraw?: (eventId: string) => void;
+  onSetDrawExclusion?: (submissionIds: string[], excluded: boolean) => Promise<boolean>;
   onBack?: () => void;
   onNavigateForm?: (formId: string) => void;
 }
@@ -32,7 +35,10 @@ export type RegistrationStatsState = ReturnType<typeof useEventRegistrationStats
 type PageSize = number | 'all';
 interface SortConfig { key: string; direction: 'asc' | 'desc' }
 interface DiagramItem { label: string; count: number; percentage: number; color: string }
-interface DrawCandidate { id: string; submissionId: string; name: string; department: string; identifier: string; source: string; raw: AppItem }
+export interface StatsDrawCandidate extends DrawCandidate {
+  submissionId: string; submissionIds: string[]; name: string; department: string; identifier: string;
+  excluded: boolean; excludedAt: string | null; present: boolean; source: string; raw: AppItem;
+}
 
 const CHOICE_TYPES = ['select', 'radio', 'dropdown', 'choice'];
 const optionText = (opt: unknown) => (opt && typeof opt === 'object'
@@ -51,6 +57,7 @@ export function useEventRegistrationStats({
   onAddLuckyDraw,
   onDeleteLuckyDraw,
   onResetLuckyDraw,
+  onSetDrawExclusion,
   onBack,
   onNavigateForm
 }: UseEventRegistrationStatsProps) {
@@ -697,45 +704,79 @@ export function useEventRegistrationStats({
     };
   }, []);
 
-  // Candidates for Lucky Draw are STRICTLY from form submissions
+  // Candidates for Lucky Draw are STRICTLY from form submissions (rejected ones never take part)
   const allCandidates = useMemo(() => {
-    const pool: DrawCandidate[] = [];
-    const seen = new Set<string>();
+    const pool: StatsDrawCandidate[] = [];
+    const seen = new Map<string, StatsDrawCandidate>();
 
-    formSubmissions.forEach(sub => {
+    formSubmissions.filter(sub => !isRejected(sub.status)).forEach(sub => {
       const info = participantInfo(sub as { id: string; data?: SubmissionData }, formFields);
       const key = (info.name + '|' + info.identifier).toLowerCase().trim();
-      if (!seen.has(key)) {
-        seen.add(key);
-        pool.push({
-          id: info.id,
-          submissionId: info.id,
-          name: info.name,
-          department: info.department,
-          identifier: info.identifier,
-          source: 'Form Pendaftaran',
-          raw: sub
-        });
+      const existing = seen.get(key);
+      if (existing) {
+        // Same person registered twice: one candidate, excluded if any of the registrations is.
+        existing.submissionIds.push(info.id);
+        existing.excluded = existing.excluded || Boolean(sub.drawExcluded);
+        existing.present = existing.present || Boolean(sub.checkedInAt);
+        return;
       }
+      const candidate: StatsDrawCandidate = {
+        id: info.id,
+        submissionId: info.id,
+        submissionIds: [info.id],
+        name: info.name,
+        department: info.department,
+        identifier: info.identifier,
+        excluded: Boolean(sub.drawExcluded),
+        excludedAt: sub.drawExcludedAt || null,
+        present: Boolean(sub.checkedInAt),
+        source: 'Form Pendaftaran',
+        raw: sub
+      };
+      seen.set(key, candidate);
+      pool.push(candidate);
     });
 
     return pool;
   }, [formSubmissions, formFields]);
 
-  // Eligible pool: candidates who haven't won yet
-  const eligiblePool = useMemo(() => {
-    return allCandidates.filter(c => {
-      if (wonIdsSet.has(c.id)) return false;
-      if (c.submissionId && wonIdsSet.has(c.submissionId)) return false;
-      if (c.name && wonIdsSet.has(c.name.toLowerCase().trim())) return false;
-      if (c.identifier && c.identifier !== '-' && wonIdsSet.has(c.identifier.toLowerCase().trim())) return false;
-      return true;
-    });
-  }, [allCandidates, wonIdsSet]);
+  // Option: draw only people who are checked in. Attendance is reloaded when it matters, so someone
+  // checked in a moment ago is not left out.
+  const [presentOnly, setPresentOnlyState] = useState(() => loadPresentOnly(eventId));
+  useEffect(() => { setPresentOnlyState(loadPresentOnly(eventId)); }, [eventId]);
+  const setPresentOnly = (on: boolean) => {
+    setPresentOnlyState(on);
+    if (eventId) savePresentOnly(eventId, on);
+  };
+  useEffect(() => {
+    if (activeView === 'luckydraw' && presentOnly) queryClient.invalidateQueries({ queryKey: queryKeys.table('submissions'), exact: true });
+  }, [activeView, presentOnly]);
+
+  // Eligible pool: candidates who haven't won yet, are not excluded and (when chosen) are present
+  const candidateStatus = useCallback((c: DrawCandidate) => drawStatus(c, wonIdsSet, presentOnly), [wonIdsSet, presentOnly]);
+  const eligiblePool = useMemo(() => allCandidates.filter(c => candidateStatus(c) === 'eligible'), [allCandidates, candidateStatus]);
+  const excludedCandidates = useMemo(() => allCandidates.filter(c => candidateStatus(c) === 'excluded'), [allCandidates, candidateStatus]);
+
+  // Exclude candidates from the draw (or return them). Resolves to true when saved.
+  const [exclusionSaving, setExclusionSaving] = useState(false);
+  const setDrawExclusion = useCallback(async (candidates: DrawCandidate[], excluded: boolean): Promise<boolean> => {
+    if (!onSetDrawExclusion || isRolling || !candidates.length) return false;
+    setExclusionSaving(true);
+    try {
+      return (await onSetDrawExclusion(submissionIdsOf(candidates), excluded)) !== false;
+    } finally {
+      setExclusionSaving(false);
+    }
+  }, [onSetDrawExclusion, isRolling]);
+
+  // Keep the requested number of winners within the (possibly smaller) pool.
+  useEffect(() => {
+    if (eligiblePool.length > 0 && drawCount > eligiblePool.length) setDrawCount(eligiblePool.length);
+  }, [eligiblePool.length, drawCount]);
 
   // Helper to get candidate display value based on selectedDrawFieldId
   const drawField = formFields.find(f => f.id === selectedDrawFieldId) || formFields[0] || null;
-  const getCandidateDrawDisplay = useCallback((candidate: DrawCandidate | undefined) => {
+  const getCandidateDrawDisplay = useCallback((candidate: StatsDrawCandidate | undefined) => {
     if (!candidate) return '';
     const customVal = fieldValue(candidate.raw?.data, drawField);
     if (customVal !== undefined && customVal !== null && String(customVal).trim() !== '') {
@@ -866,6 +907,13 @@ export function useEventRegistrationStats({
     effectiveIsLimited,
     effectiveMaxQuota,
     eligiblePool,
+    presentOnly,
+    setPresentOnly,
+    excludedCandidates,
+    candidateStatus,
+    exclusionSaving,
+    setDrawExclusion,
+    canExclude: Boolean(onSetDrawExclusion),
     event,
     eventWinners,
     filteredSubmissions,
@@ -889,6 +937,7 @@ export function useEventRegistrationStats({
     isGeneratingPoster,
     isLuckyDrawEnabled,
     isRolling,
+    getCandidateDrawDisplay,
     latestWinners,
     navigateTo,
     onBack,

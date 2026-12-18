@@ -6,6 +6,7 @@ import { Badge, Button, Card, Field, Input, useFeedback, cn } from '../../../ui'
 import { downloadCsv } from '../../../utils/csv';
 import { useRegistrationStats } from '../RegistrationStatsContext';
 import QrScanner from './QrScanner';
+import SelfCheckInPanel from '../../self-check-in/SelfCheckInPanel';
 
 const REJECTED = ['Rejected', 'Ditolak'];
 
@@ -25,7 +26,7 @@ interface LastResult extends CheckInResult {
  * (e.g. NIP). Marks attendance through the check_in_registration RPC and shows live progress.
  */
 export default function CheckInView() {
-  const { event, connectedForm, formSubmissions, initialRsvps, extractParticipantName } = useRegistrationStats();
+  const { event, connectedForm, formFields, formSubmissions, initialRsvps, extractParticipantName } = useRegistrationStats();
   const { toast } = useFeedback();
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [manualCode, setManualCode] = useState('');
@@ -117,7 +118,8 @@ export default function CheckInView() {
   })();
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
       <Card padding="none" className="flex flex-col gap-5 p-5 md:p-6">
         <div>
           <h2 className="font-display text-[1.35rem] font-semibold text-ink">Check-in peserta</h2>
@@ -152,6 +154,8 @@ export default function CheckInView() {
 
         {resultCard}
       </Card>
+      <SelfCheckInPanel event={event} hasForm={Boolean(connectedForm)} fields={formFields} />
+      </div>
 
       <Card padding="none" className="flex min-w-0 flex-col gap-4 p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,7 +180,7 @@ export default function CheckInView() {
                   {a.checkedInAt ? (
                     <>
                       <Badge tone="success" title={formatWibTimestamp(a.checkedInAt).exact}>Hadir · {formatWibTimestamp(a.checkedInAt).exact.split(' - ')[1] || ''}</Badge>
-                      <Button size="sm" variant="ghost" icon={<RotateCcw size={14} aria-hidden="true" />} onClick={() => undo(a.id)} aria-label={`Batalkan check-in ${a.name}`}>Batal</Button>
+                      <Button size="sm" variant="ghost" icon={<RotateCcw size={14} aria-hidden="true" />} onClick={() => undo(a.id)} aria-label={`Batal check-in: ${a.name}`}>Batal</Button>
                     </>
                   ) : (
                     <Button size="sm" variant="secondary" onClick={() => runCheckIn(a.id)} disabled={isBusy}>Tandai hadir</Button>

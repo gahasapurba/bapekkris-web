@@ -7,11 +7,12 @@ import { useLocation, useNavigate } from 'react-router';
  *   /#<tab>                     a public page (home, organisasi, event, ...)
  *   /?event=<id>#event          event detail      /?form=<id>#form       a form
  *   /?gallery=<id>#galeri       a gallery         /?stats=<id>#event-stats
+ *   /?absen=<code>#absen        self check-in of an event (secret code in the QR at the venue)
  *   /admin  (or /#admin)        the admin portal
  */
 
 export const PUBLIC_PAGE_IDS = ['home', 'organisasi', 'event', 'renungan', 'alkitab', 'lagu', 'doa', 'easyworship', 'galeri', 'assets', 'form'] as const;
-const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'projector'];
+const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'projector', 'absen'];
 
 export interface LocationLike {
   pathname: string;
@@ -24,6 +25,8 @@ export interface AppRoute {
   formId: string | null;
   eventId: string | null;
   galleryId: string | null;
+  /** Secret code on /?absen=… */
+  checkInToken?: string | null;
 }
 
 function normalizePath(pathname: string): string {
@@ -42,6 +45,10 @@ export function parseLocationRoute({ pathname, search, hash }: LocationLike): Ap
 
   if (normalizePath(pathname) === '/admin' || hashTab === 'admin') {
     return { tab: 'admin', formId, eventId, galleryId };
+  }
+  const checkInToken = params.get('absen');
+  if (checkInToken || hashTab === 'absen') {
+    return { tab: 'absen', formId: null, eventId: null, galleryId: null, checkInToken };
   }
   if (statsParam || hashTab === 'event-stats') {
     return { tab: 'event-stats', formId: null, eventId: statsParam || eventId, galleryId: null };
@@ -75,6 +82,9 @@ export interface TabTarget {
   eventId?: string | null;
   galleryId?: string | null;
 }
+
+/** Link behind the self check-in QR of an event. */
+export const selfCheckInUrl = (token: string) => `/?absen=${encodeURIComponent(token)}#absen`;
 
 /** Builds the URL for a page, with the same precedence the old `setCurrentTab` used. */
 export function buildTabUrl({ tab, formId = null, eventId = null, galleryId = null }: TabTarget, currentPathname: string): string {

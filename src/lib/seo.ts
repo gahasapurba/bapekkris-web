@@ -43,10 +43,11 @@ const TAB_META: Record<string, { title: string; description: string }> = {
   assets: { title: 'Aset & Logo Resmi', description: 'Logo, templat, dan materi resmi Bapekkris Bank Mandiri untuk diunduh.' },
   form: { title: 'Registrasi & Formulir', description: 'Formulir pendaftaran kegiatan, kepengurusan, dan survei Bapekkris Bank Mandiri.' },
   admin: { title: 'Portal Pengurus', description: 'Portal pengelolaan konten Bapekkris Bank Mandiri.' },
+  absen: { title: 'Absen Mandiri', description: 'Catat kehadiran Anda di lokasi acara.' },
   'event-stats': { title: 'Statistik Acara', description: 'Statistik pendaftaran dan check-in acara.' },
   projector: { title: 'Layar Proyektor', description: 'Tampilan proyektor ibadah.' }
 };
-const PRIVATE_TABS = new Set(['admin', 'event-stats', 'projector']);
+const PRIVATE_TABS = new Set(['admin', 'absen', 'event-stats', 'projector']);
 
 function withSiteName(title: string): string {
   return title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;

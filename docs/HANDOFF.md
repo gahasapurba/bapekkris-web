@@ -207,5 +207,13 @@ Aturan pemilik (9 Des): **setiap perubahan wajib diuji** di Chrome dan Safari, w
 - `node e2e/safari.mjs [URL]` = **Safari asli** lewat safaridriver (sekali: `sudo safaridriver --enable` + Safari → Develop → Allow Remote Automation), web 1440 & 390 × terang/gelap; galeri dilewati demi egress.
 - Temuan & perbaikan: tombol Cari punya `aria-label="Cari (Ctrl+K)"` yang tidak cocok dengan teks terlihat "Cari ⌘K" (WCAG 2.5.3) → nama dari teks "Cari" (sr-only di layar kecil), `aria-keyshortcuts`, `title`. Hasil: Chromium/WebKit/Android 200/0, Safari asli 100/0.
 
+### Absen mandiri dan undian (18 Des 2026)
+**18 Des 2026 — Absen mandiri + undian (disetujui pemilik; perilaku sama di cnt-it-apd-web dan bapekkris-web):**
+- **Absen mandiri**: satu QR per acara dipasang di lokasi. Panitia: Statistik acara → Check-in → kartu "Absen mandiri" (nyala/mati, unduh poster, salin tautan, ganti QR). Peserta: `/?absen=<kode>#absen`, isi NIP/pertanyaan indeks pencarian/ID pendaftaran (acara berformulir) atau nama lengkap saat RSVP/ID (acara tanpa formulir). Hanya berlaku pada hari acara (WIB) dan hanya mencatat orang yang **sudah terdaftar**; pendaftar yang ditolak tidak bisa absen. Server tidak pernah mengembalikan nama/NIP. Siapa pun yang memegang QR bisa mengabsenkan orang lain bila tahu NIP-nya, jadi QR jangan dibagikan di grup.
+- Migrasi `20261218010000_self_check_in.sql`: tabel `event_self_check_in` (RLS, tanpa hak untuk anon/authenticated) dan RPC `manage_self_check_in` (admin), `self_check_in_info` + `self_check_in` (publik).
+- **Undian**: sakelar "Hanya undi yang sudah hadir" (default mati, diingat per acara di browser itu); pendaftar berstatus Ditolak otomatis tidak ikut; pengecualian peserta per orang atau massal. Migrasi `20261218000000_draw_exclusion.sql` (`submissions.draw_excluded`, `draw_excluded_at`).
+- Teks RSVP: "Pendaftaran Anda tercatat" (dulu "Kehadiran Anda tercatat").
+- Uji: `e2e/self-check-in.mjs` (berkas yang sama di kedua repo, semua permintaan Supabase dijawab data sintetis): `BROWSER=chrome|webkit|android`, 188 cek per browser, web + ponsel × terang + gelap, termasuk axe.
+
 ### Temuan kecil yang masih terbuka
 - Tidak ada.
