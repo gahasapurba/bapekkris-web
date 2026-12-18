@@ -13,6 +13,7 @@ export const POSTER_BRAND = {
   band: ['#0b2f5e', '#e0a100', '#186844'] as readonly string[],
   certificateLogoHeight: 180,
   certificateIssuer: 'Badan Pembinaan Kerohanian Kristen Bank Mandiri',
+  tenureOpening: 'atas dedikasi dan pelayanannya sebagai',
   defaultSigner: 'Bapekkris',
   defaultSignerTitle: 'Bank Mandiri',
   organisation: 'Bapekkris · Badan Pembinaan Kerohanian Kristen Bank Mandiri'

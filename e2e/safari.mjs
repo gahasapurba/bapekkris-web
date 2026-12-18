@@ -25,6 +25,7 @@ const CONFIG = {
     { name: '#assets', url: '/#assets' },
     { name: '#form', url: '/#form' },
     { name: 'sertifikat tidak dikenal', url: '/?sertifikat=sub-tidak-terdaftar#sertifikat', checkName: 'sertifikat palsu ditolak', check: () => /Sertifikat tidak ditemukan/.test(document.body.innerText) },
+    { name: 'sertifikat terbitan tidak dikenal', url: '/?sertifikat=crt-99999999-9999-4999-8999-999999999999#sertifikat', checkName: 'sertifikat terbitan palsu ditolak', check: () => /Sertifikat tidak ditemukan/.test(document.body.innerText) },
     { name: '/admin', url: '/admin', checkName: 'admin login form', check: () => Boolean(document.querySelector('input[type=email]')) && Boolean(document.querySelector('input[type=password]')) }
   ]
 };

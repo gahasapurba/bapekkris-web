@@ -14,7 +14,7 @@ const { resolveSupabaseAdmin } = require('./supabase-admin.cjs');
 const RESTORE_ORDER = [
   'tenures', 'tenure_roles', 'divisions', 'sub_divisions', 'members', 'events', 'forms', 'submissions',
   'lucky_draws', 'event_rsvps', 'galleries', 'faqs', 'brand_assets', 'page_settings', 'daily_devotions',
-  'worship_songs', 'easy_worship_schedules', 'prayer_requests', 'page_view_daily', 'admin_profiles', 'event_self_check_in', 'pulse_surveys', 'pulse_responses'
+  'worship_songs', 'easy_worship_schedules', 'prayer_requests', 'page_view_daily', 'admin_profiles', 'event_self_check_in', 'pulse_surveys', 'pulse_responses', 'certificates'
 ];
 const CONFLICT_KEY = { page_settings: 'key', admin_profiles: 'user_id', page_view_daily: 'day,page', pulse_responses: 'survey_id,respondent_key' };
 // Numbered by the database: restoring the old numbers would leave its counter behind and block new rows

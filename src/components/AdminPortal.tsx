@@ -27,6 +27,7 @@ import PrayerRequestsTab from '../admin/tabs/PrayerRequestsTab';
 import VisitorStatsTab from '../admin/tabs/VisitorStatsTab';
 import PulseTab from '../admin/tabs/PulseTab';
 import ImpactTab from '../admin/tabs/ImpactTab';
+import CertificatesTab from '../admin/certificates/CertificatesTab';
 import AuditLogTab from '../admin/tabs/AuditLogTab';
 import EditItemModal from '../admin/modals/EditItemModal';
 import DeleteConfirmModal from '../admin/modals/DeleteConfirmModal';
@@ -101,6 +102,8 @@ export default function AdminPortal(props: AdminPortalProps) {
       {activeTab === 'visibility' && <VisibilityTab />}
 
       {activeTab === 'prayers' && isSuperAdmin && <PrayerRequestsTab />}
+
+      <CertificatesTab />
 
       {activeTab === 'pulse' && isSuperAdmin && <PulseTab />}
 

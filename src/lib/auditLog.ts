@@ -34,7 +34,7 @@ export const AUDIT_TABLE_LABELS: Record<string, string> = {
   members: 'Pengurus', events: 'Acara', galleries: 'Galeri', forms: 'Formulir', submissions: 'Data pendaftaran', event_self_check_in: 'Absen mandiri',
   lucky_draws: 'Undian doorprize', event_rsvps: 'RSVP', faqs: 'FAQ', brand_assets: 'Aset & logo',
   page_settings: 'Pengaturan situs', daily_devotions: 'Renungan', worship_songs: 'Lagu', easy_worship_schedules: 'Jadwal EasyWorship',
-  admin_profiles: 'Akun admin', prayer_requests: 'Pokok doa', pulse_surveys: 'Pulse survey'
+  admin_profiles: 'Akun admin', prayer_requests: 'Pokok doa', pulse_surveys: 'Pulse survey', certificates: 'Sertifikat'
 };
 
 /** Characters that would break a PostgREST or() filter are dropped from the search text. */

@@ -44,7 +44,7 @@ const TAB_META: Record<string, { title: string; description: string }> = {
   form: { title: 'Registrasi & Formulir', description: 'Formulir pendaftaran kegiatan, kepengurusan, dan survei Bapekkris Bank Mandiri.' },
   admin: { title: 'Portal Pengurus', description: 'Portal pengelolaan konten Bapekkris Bank Mandiri.' },
   absen: { title: 'Absen Mandiri', description: 'Catat kehadiran Anda di lokasi acara.' },
-  sertifikat: { title: 'E-Sertifikat', description: 'Verifikasi dan unduh e-sertifikat kehadiran acara Bapekkris.' },
+  sertifikat: { title: 'E-Sertifikat', description: 'Verifikasi dan unduh e-sertifikat resmi Bapekkris.' },
   'event-stats': { title: 'Statistik Acara', description: 'Statistik pendaftaran dan check-in acara.' },
   projector: { title: 'Layar Proyektor', description: 'Tampilan proyektor ibadah.' }
 };

@@ -1,4 +1,4 @@
-import { Activity, BarChart3, BookOpen, History, Calendar, CalendarDays, ClipboardList, Download, Eye, FileCheck2, HandHeart, Image as ImageIcon, Layers, LogOut, MessageSquare, MonitorPlay, Music, Shield, ShieldCheck, Target, Users } from 'lucide-react';
+import { Activity, Award, BarChart3, BookOpen, History, Calendar, CalendarDays, ClipboardList, Download, Eye, FileCheck2, HandHeart, Image as ImageIcon, Layers, LogOut, MessageSquare, MonitorPlay, Music, Shield, ShieldCheck, Target, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Sheet, cn } from '../ui';
 import { DIVISION_ADMIN_TABS } from './adminConstants';
@@ -24,7 +24,8 @@ export default function AdminTabNavigation({ onLogout }: { onLogout?: () => void
       { id: 'members', label: 'Pengurus & pelayan', icon: Users, count: members.length },
       { id: 'roles', label: 'Role & jabatan', icon: Shield, count: tenureRoles.length },
       { id: 'divisions', label: 'Divisi', icon: Layers, count: divisions.length },
-      { id: 'tenure', label: 'Periode kepengurusan', icon: Calendar, count: tenures.length }
+      { id: 'tenure', label: 'Periode kepengurusan', icon: Calendar, count: tenures.length },
+      { id: 'certificates', label: 'Sertifikat', icon: Award }
     ] },
     { title: 'Konten', items: [
       { id: 'devotions', label: 'Renungan harian', icon: BookOpen, count: devotions.length },
