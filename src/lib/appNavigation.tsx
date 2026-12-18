@@ -8,11 +8,12 @@ import { useLocation, useNavigate } from 'react-router';
  *   /?event=<id>#event          event detail      /?form=<id>#form       a form
  *   /?gallery=<id>#galeri       a gallery         /?stats=<id>#event-stats
  *   /?absen=<code>#absen        self check-in of an event (secret code in the QR at the venue)
+ *   /?sertifikat=<id>#sertifikat  e-certificate of a registration, also its verification page
  *   /admin  (or /#admin)        the admin portal
  */
 
 export const PUBLIC_PAGE_IDS = ['home', 'organisasi', 'event', 'renungan', 'alkitab', 'lagu', 'doa', 'easyworship', 'galeri', 'assets', 'form'] as const;
-const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'projector', 'absen'];
+const VALID_TABS: readonly string[] = [...PUBLIC_PAGE_IDS, 'program', 'oprec', 'admin', 'event-stats', 'projector', 'absen', 'sertifikat'];
 
 export interface LocationLike {
   pathname: string;
@@ -27,6 +28,8 @@ export interface AppRoute {
   galleryId: string | null;
   /** Secret code on /?absen=… */
   checkInToken?: string | null;
+  /** Registration id on /?sertifikat=… */
+  certificateId?: string | null;
 }
 
 function normalizePath(pathname: string): string {
@@ -49,6 +52,10 @@ export function parseLocationRoute({ pathname, search, hash }: LocationLike): Ap
   const checkInToken = params.get('absen');
   if (checkInToken || hashTab === 'absen') {
     return { tab: 'absen', formId: null, eventId: null, galleryId: null, checkInToken };
+  }
+  const certificateId = params.get('sertifikat');
+  if (certificateId) {
+    return { tab: 'sertifikat', formId: null, eventId: null, galleryId: null, certificateId };
   }
   if (statsParam || hashTab === 'event-stats') {
     return { tab: 'event-stats', formId: null, eventId: statsParam || eventId, galleryId: null };
@@ -85,6 +92,9 @@ export interface TabTarget {
 
 /** Link behind the self check-in QR of an event. */
 export const selfCheckInUrl = (token: string) => `/?absen=${encodeURIComponent(token)}#absen`;
+
+/** E-certificate of a registration (sub-… or rsvp-…), which doubles as its verification page. */
+export const certificateUrl = (registrationId: string) => `/?sertifikat=${encodeURIComponent(registrationId)}#sertifikat`;
 
 /** Builds the URL for a page, with the same precedence the old `setCurrentTab` used. */
 export function buildTabUrl({ tab, formId = null, eventId = null, galleryId = null }: TabTarget, currentPathname: string): string {

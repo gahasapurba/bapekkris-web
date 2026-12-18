@@ -93,7 +93,7 @@ try {
           overflow: doc.scrollWidth - doc.clientWidth,
           text: (main?.innerText || '').trim().length,
           header: Boolean(document.querySelector('header')),
-          boundary: /Terjadi kesalahan|Something went wrong/i.test(document.body.innerText)
+          boundary: /Terjadi kendala|Terjadi kesalahan|Something went wrong/i.test(document.body.innerText)
         };
       });
       check(`${id}: tema ${m.theme} terpasang`, r.theme === m.theme && (m.theme === 'dark' ? r.lum < 0.35 : r.lum > 0.6), JSON.stringify({ theme: r.theme, lum: +r.lum.toFixed(2) }));

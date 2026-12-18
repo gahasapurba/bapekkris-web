@@ -27,7 +27,8 @@ const PAGE_LOADERS = {
   form: () => import('./components/dynamic-form/DynamicFormSection'),
   admin: () => import('./components/AdminPortal'),
   'event-stats': () => import('./components/registration-stats/EventRegistrationStats'),
-  absen: () => import('./components/self-check-in/SelfCheckInPage')
+  absen: () => import('./components/self-check-in/SelfCheckInPage'),
+  sertifikat: () => import('./components/certificate/CertificatePage')
 };
 PAGE_LOADERS[parseLocationRoute(window.location).tab as keyof typeof PAGE_LOADERS]?.().catch(() => { /* retried by React.lazy on render */ });
 
@@ -45,6 +46,7 @@ const DynamicFormSection = lazy(PAGE_LOADERS.form);
 const AdminPortal = lazy(PAGE_LOADERS.admin);
 const EventRegistrationStats = lazy(PAGE_LOADERS['event-stats']);
 const SelfCheckInPage = lazy(PAGE_LOADERS.absen);
+const CertificatePage = lazy(PAGE_LOADERS.sertifikat);
 
 import {
   supabase,
@@ -696,16 +698,20 @@ function MainApp() {
     setEvents(prev => [...prev, stampedEvt]);
     persist('Acara', () => saveRow('events', stampedEvt));
   };
-  const handleUpdateEvent = (updatedEvt: AppItem) => {
+  const handleUpdateEvent = async (updatedEvt: AppItem) => {
+    const oldSignature = events.find(e => e.id === updatedEvt.id)?.certificateSignatureUrl;
     const stampedEvt: AppItem = { ...updatedEvt, updatedAt: new Date().toISOString() };
     setEvents(prev => replaceById(prev, [stampedEvt]));
-    persist('Acara', () => saveRow('events', stampedEvt));
+    if (await persist('Acara', () => saveRow('events', stampedEvt))) {
+      if (oldSignature && oldSignature !== stampedEvt.certificateSignatureUrl) deleteMediaFromCloud(oldSignature);
+    }
   };
-  const handleDeleteEvent = (evtId: string) => {
+  const handleDeleteEvent = async (evtId: string) => {
     // Defense-in-depth safety check: do not delete event if RSVP records still exist
     if (eventRsvps.some(r => r.eventId === evtId)) return;
+    const signature = events.find(e => e.id === evtId)?.certificateSignatureUrl;
     setEvents(prev => prev.filter(e => e.id !== evtId));
-    persist('Penghapusan acara', () => deleteRow('events', evtId));
+    if (await persist('Penghapusan acara', () => deleteRow('events', evtId)) && signature) deleteMediaFromCloud(signature);
   };
 
   // Dynamic Forms. A form connected to an event takes over that event from any previously connected form (one-to-one).
@@ -992,7 +998,7 @@ function MainApp() {
   // If currentTab is a public page that has been hidden, automatically fall back to the first visible page
   const effectiveTab = currentTab === 'admin'
     ? 'admin'
-    : currentTab === 'event-stats' || currentTab === 'absen'
+    : currentTab === 'event-stats' || currentTab === 'absen' || currentTab === 'sertifikat'
       ? currentTab
       : (allPagesHidden
           ? 'all-hidden'
@@ -1127,6 +1133,8 @@ function MainApp() {
           )}
 
           {effectiveTab === 'absen' && <SelfCheckInPage token={route.checkInToken || ''} />}
+
+          {effectiveTab === 'sertifikat' && <CertificatePage registrationId={route.certificateId || ''} />}
 
           {effectiveTab === 'event-stats' && !isAdmin && (
             <AdminOnlyNotice

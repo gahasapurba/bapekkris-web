@@ -9,6 +9,7 @@ import { FaqCenter } from './FaqCenter';
 import { HomeHero } from './HomeHero';
 import { LeadershipSection } from './LeadershipSection';
 import { OpenRegistrations } from './OpenRegistrations';
+import PulseCard from '../pulse/PulseCard';
 import { VisionMission } from './VisionMission';
 
 interface HomePageProps {
@@ -72,6 +73,7 @@ export default function HomePage({
       <DivisionsSection divisions={tenureDivisions} members={members} tenureRoles={tenureRoles} showOrganisation={showOrganisation} go={go} />
       <AgendaAndDevotions events={tenureEvents} devotions={devotions} forms={forms} registrationCounts={registrationCounts} periodLabel={period}
         showEvents={showEvents} showDevotions={showDevotions} go={go} />
+      <PulseCard divisions={tenureDivisions.map((d) => ({ id: String(d.id), name: String(d.name) }))} />
       <FaqCenter faqs={faqs} onSubmitQuestion={onSubmitFaqQuestion} />
     </div>
   );

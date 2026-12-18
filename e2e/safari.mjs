@@ -11,7 +11,7 @@ const CONFIG = {
   base: 'https://bapekkris-mandiri.netlify.app',
   themeKey: 'bapekkris_theme_choice',
   contentSelector: 'main',
-  errorText: 'Terjadi kesalahan|Something went wrong',
+  errorText: 'Terjadi kendala|Terjadi kesalahan|Something went wrong',
   driverPort: 4459,
   pages: [
     { name: '#home', url: '/#home' },
@@ -24,6 +24,7 @@ const CONFIG = {
     { name: '#easyworship', url: '/#easyworship' },
     { name: '#assets', url: '/#assets' },
     { name: '#form', url: '/#form' },
+    { name: 'sertifikat tidak dikenal', url: '/?sertifikat=sub-tidak-terdaftar#sertifikat', checkName: 'sertifikat palsu ditolak', check: () => /Sertifikat tidak ditemukan/.test(document.body.innerText) },
     { name: '/admin', url: '/admin', checkName: 'admin login form', check: () => Boolean(document.querySelector('input[type=email]')) && Boolean(document.querySelector('input[type=password]')) }
   ]
 };

@@ -100,6 +100,8 @@ export interface EditingItem {
   pendingPhotos?: File[];
   pendingFile?: File | null;
   pendingPreviewFile?: File | null;
+  /** New signature image of an event's certificate, uploaded on save. */
+  pendingSignature?: File | null;
   originalFileUrl?: string;
   photoUrlInput?: string;
 }

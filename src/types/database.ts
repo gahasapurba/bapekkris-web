@@ -329,6 +329,11 @@ export type Database = {
         Row: {
           attendance_target: number | null
           category: string | null
+          certificate_enabled: boolean
+          certificate_signature_url: string
+          certificate_signer_name: string
+          certificate_signer_title: string
+          certificate_with_signature: boolean
           created_at: string | null
           description: string | null
           division_id: string | null
@@ -350,6 +355,11 @@ export type Database = {
         Insert: {
           attendance_target?: number | null
           category?: string | null
+          certificate_enabled?: boolean
+          certificate_signature_url?: string
+          certificate_signer_name?: string
+          certificate_signer_title?: string
+          certificate_with_signature?: boolean
           created_at?: string | null
           description?: string | null
           division_id?: string | null
@@ -371,6 +381,11 @@ export type Database = {
         Update: {
           attendance_target?: number | null
           category?: string | null
+          certificate_enabled?: boolean
+          certificate_signature_url?: string
+          certificate_signer_name?: string
+          certificate_signer_title?: string
+          certificate_with_signature?: boolean
           created_at?: string | null
           description?: string | null
           division_id?: string | null
@@ -812,6 +827,84 @@ export type Database = {
         }
         Relationships: []
       }
+      pulse_responses: {
+        Row: {
+          comment: string
+          created_at: string
+          division_id: string | null
+          id: number
+          respondent_key: string
+          score: number
+          survey_id: string
+        }
+        Insert: {
+          comment?: string
+          created_at?: string
+          division_id?: string | null
+          id?: number
+          respondent_key: string
+          score: number
+          survey_id: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          division_id?: string | null
+          id?: number
+          respondent_key?: string
+          score?: number
+          survey_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pulse_responses_division_id_fkey"
+            columns: ["division_id"]
+            isOneToOne: false
+            referencedRelation: "divisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pulse_responses_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "pulse_surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pulse_surveys: {
+        Row: {
+          closes_at: string | null
+          comment_prompt: string
+          created_at: string
+          id: string
+          is_open: boolean
+          question: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closes_at?: string | null
+          comment_prompt?: string
+          created_at?: string
+          id: string
+          is_open?: boolean
+          question: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          closes_at?: string | null
+          comment_prompt?: string
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          question?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sub_divisions: {
         Row: {
           code: string | null
@@ -1062,6 +1155,28 @@ export type Database = {
           registration_id: string
           status: string
         }[]
+      }
+      get_certificate: {
+        Args: { p_registration_id: string }
+        Returns: {
+          checked_in_at: string | null
+          event_end: string | null
+          event_id: string
+          event_location: string | null
+          event_start: string | null
+          event_title: string
+          participant_name: string | null
+          registration_id: string
+          signature_url: string | null
+          signer_name: string | null
+          signer_title: string | null
+          status: string
+          with_signature: boolean | null
+        }[]
+      }
+      submit_pulse: {
+        Args: { p_comment: string; p_device_id: string; p_division_id: string | null; p_score: number; p_survey_id: string }
+        Returns: string
       }
       get_accepted_submissions: {
         Args: { p_form_id: string }

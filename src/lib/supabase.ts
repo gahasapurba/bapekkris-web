@@ -247,6 +247,11 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       attendance_target: Math.floor(Number(item.attendanceTarget)) > 0 ? Math.floor(Number(item.attendanceTarget)) : null,
       description: item.description || null,
       total_rab: Number(item.totalRab || 0),
+      certificate_enabled: Boolean(item.certificateEnabled),
+      certificate_signer_name: item.certificateSignerName || '',
+      certificate_signer_title: item.certificateSignerTitle || '',
+      certificate_with_signature: item.certificateWithSignature !== false,
+      certificate_signature_url: item.certificateSignatureUrl || '',
       status: item.status || 'Upcoming',
       is_public: Boolean(item.isPublic !== false),
       is_limited: Boolean(item.isLimited),
@@ -267,6 +272,11 @@ const rowMappers: { [K in TableKey]: RowMapper<K> } = {
       attendanceTarget: row.attendance_target ?? null,
       description: row.description || '',
       totalRab: Number(row.total_rab || 0),
+      certificateEnabled: Boolean(row.certificate_enabled),
+      certificateSignerName: row.certificate_signer_name || '',
+      certificateSignerTitle: row.certificate_signer_title || '',
+      certificateWithSignature: row.certificate_with_signature !== false,
+      certificateSignatureUrl: row.certificate_signature_url || '',
       status: row.status || 'Upcoming',
       isPublic: Boolean(row.is_public !== false),
       isLimited: Boolean(row.is_limited),
@@ -846,6 +856,9 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   SELF_CHECK_IN_INVALID: 'QR absen ini tidak berlaku lagi. Pindai QR terbaru di lokasi acara.',
   SELF_CHECK_IN_CLOSED: 'Absen mandiri untuk acara ini sedang ditutup. Hubungi panitia.',
   SELF_CHECK_IN_NOT_TODAY: 'Absen mandiri hanya bisa dilakukan pada hari acara.',
+  SURVEY_CLOSED: 'Survei ini sudah ditutup. Terima kasih atas minat Anda.',
+  ALREADY_RESPONDED: 'Perangkat ini sudah mengisi survei ini. Satu perangkat hanya bisa menjawab sekali.',
+  RATE_LIMITED: 'Batas kiriman sementara tercapai. Coba lagi beberapa menit lagi.',
   PRAYER_NOT_FOUND: 'Pokok doa ini sudah tidak ditampilkan.',
   INVALID_PAYLOAD: 'Data yang dikirim tidak valid.',
   PAYLOAD_TOO_LARGE: 'Data yang dikirim terlalu besar.',
@@ -1101,6 +1114,50 @@ export async function fetchSelfCheckInInfo(token: string): Promise<SelfCheckInIn
 export async function selfCheckIn(token: string, code: string): Promise<{ status: SelfCheckInStatus; checkedInAt: string | null }> {
   const row = (await callRpc('self_check_in', { p_token: token, p_code: code }))?.[0];
   return { status: (row?.status as SelfCheckInStatus) || 'not_found', checkedInAt: row?.checked_in_at || null };
+}
+
+// ============================================================================
+// E-CERTIFICATE
+// ============================================================================
+
+export interface CertificateInfo {
+  status: 'issued' | 'not_checked_in' | 'not_enabled';
+  registrationId: string;
+  participantName: string;
+  eventId: string;
+  eventTitle: string;
+  eventStart: string;
+  eventEnd: string;
+  eventLocation: string;
+  checkedInAt: string | null;
+  signerName: string;
+  signerTitle: string;
+  /** false: no signature line, the verification QR alone proves authenticity. */
+  withSignature: boolean;
+  /** Uploaded signature image; empty = blank line to sign by hand. */
+  signatureUrl: string;
+}
+
+/** Public: the certificate for a registration id, or null when the id is unknown. */
+export async function fetchCertificate(registrationId: string): Promise<CertificateInfo | null> {
+  const rows = await callRpc('get_certificate', { p_registration_id: registrationId });
+  const r = (rows || [])[0];
+  if (!r) return null;
+  return {
+    status: r.status as CertificateInfo['status'],
+    registrationId: r.registration_id,
+    participantName: r.participant_name || '',
+    eventId: r.event_id,
+    eventTitle: r.event_title || '',
+    eventStart: r.event_start || '',
+    eventEnd: r.event_end || '',
+    eventLocation: r.event_location || '',
+    checkedInAt: r.checked_in_at || null,
+    signerName: r.signer_name || '',
+    signerTitle: r.signer_title || '',
+    withSignature: r.with_signature !== false,
+    signatureUrl: r.signature_url || ''
+  };
 }
 
 // ============================================================================

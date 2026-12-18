@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum status perombakan website Bapekkris Bank Mandiri agar pekerjaan bisa dilanjutkan dari perangkat lain (atau sesi AI baru) tanpa kehilangan konteks. **Tidak berisi rahasia** — kredensial disimpan terpisah di luar repo.
 
-Terakhir diperbarui: 27 November 2026 (Fase 1–4 selesai; Master_Test_Checklist 4 matriks selesai + audit visual).
+Terakhir diperbarui: 18 Desember 2026 (Fase 1–4 selesai; Master_Test_Checklist 4 matriks selesai + audit visual).
 
 ---
 
@@ -216,6 +216,14 @@ Aturan pemilik (9 Des): **setiap perubahan wajib diuji** di Chrome dan Safari, w
 - **Angka peserta** tampil terpisah, tidak lagi "x / y" (`registration-stats/AttendanceCounts.tsx`): terdaftar (belum hadir), sudah hadir, target (`events.attendance_target`, isian "Target jumlah hadir"). Baris pertama disembunyikan pada "Kapan pun mendaftar" kecuali memang ada yang belum hadir. "Sasaran peserta" (`events.peserta`) = siapa pesertanya, bukan jumlah. Persen kuota tidak lagi menghitung pendaftar yang ditolak.
 - Teks RSVP: "Pendaftaran Anda tercatat" (dulu "Kehadiran Anda tercatat").
 - Uji: `e2e/self-check-in.mjs` (berkas yang sama di kedua repo, semua permintaan Supabase dijawab data sintetis): `BROWSER=chrome|webkit|android`, 250 cek per browser, web + ponsel × terang + gelap, termasuk axe.
+
+### E-sertifikat, poster QR, pulse survey, dampak program (18 Des 2026)
+Disetujui pemilik; perilakunya sama dengan cnt-it-apd-web. Ketiga migrasi/perubahan skema sudah digabung ke `supabase_schema.sql` dan **wajib diterapkan sebelum deploy**.
+- **E-sertifikat** (`20261218030000_event_certificates.sql`): diaktifkan per acara di form acara (bawaan mati), dengan pilihan "Pakai tanda tangan" (gambar, atau garis kosong bila tanpa gambar) atau "Tanpa tanda tangan". Hanya terbit untuk peserta yang sudah tercatat hadir. Peserta membukanya dari halaman pendaftaran, cek status, RSVP, atau absen mandiri; tautannya `/?sertifikat=<ID pendaftaran>#sertifikat`. QR di sertifikat membuka halaman yang sama untuk pemeriksaan. Data publik hanya lewat RPC `get_certificate`.
+- **Poster QR** pendaftaran dan absen mandiri memakai desain yang sama dengan sertifikat (`utils/qrPosterGenerator.ts`, `utils/posterBrand.ts`).
+- **Pulse survey** (`20261218040000_pulse_survey.sql`): kartu di beranda saat ada survei aktif; jawaban anonim, satu kali per perangkat, hanya super admin yang melihat hasil (tab Pulse).
+- **Dampak program**: tab super admin, dihitung per divisi penyelenggara; pendaftar yang ditolak tidak dihitung.
+- Uji (data sintetis, `BROWSER=chrome|webkit|android`): `e2e/certificate-signature.mjs`, `e2e/pulse-impact.mjs`, `e2e/poster.mjs`.
 
 ### Temuan kecil yang masih terbuka
 - Tidak ada.

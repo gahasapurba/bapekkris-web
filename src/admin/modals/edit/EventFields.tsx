@@ -1,11 +1,87 @@
+import { useEffect, useMemo } from 'react';
+import { AlertCircle, ImageIcon, Trash2 } from 'lucide-react';
 import { formatWibEventRange, toDatetimeLocalValue } from '../../../utils/dateUtils';
-import { Field, Input, Select, Textarea } from '../../../ui';
+import { connectedEventOfForm } from '../../../utils/eventDay';
+import { Button, Field, Input, Select, Textarea } from '../../../ui';
 import { EVENT_CATEGORIES } from '../../adminConstants';
-import { CheckField, Switch } from '../../AdminUi';
+import { CheckField, FileButton, Switch } from '../../AdminUi';
 import { useEditBinding } from './useEditBinding';
 
 const ORDER_ERROR = 'Tanggal & jam mulai tidak boleh melebihi tanggal & jam berakhir.';
 const numberOrBlank = (v: string) => (v === '' ? '' : Number(v));
+
+const SIGNATURE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const SIGNATURE_MAX_BYTES = 2 * 1024 * 1024;
+
+/** E-certificate of the event: on/off, "pakai / tanpa tanda tangan", the signature image (uploaded on save) and the signer. */
+function CertificateFields() {
+  const { bind, editingItem, forms, item, set, setEditModalError, setEditingItem } = useEditBinding();
+  const pending = editingItem.pendingSignature || null;
+  const withSignature = item.certificateWithSignature !== false;
+  const preview = useMemo(() => (pending ? URL.createObjectURL(pending) : ''), [pending]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const shown = preview || item.certificateSignatureUrl || '';
+  const untrackedForm = forms.find((f) => f.requiresTracking === false && connectedEventOfForm(f, [{ id: item.id }]));
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    if (!SIGNATURE_TYPES.includes(file.type)) { setEditModalError('Gambar tanda tangan harus PNG, JPG, atau WebP'); return; }
+    if (file.size > SIGNATURE_MAX_BYTES) { setEditModalError('Gambar tanda tangan maksimal 2 MB'); return; }
+    setEditModalError('');
+    setEditingItem({ ...editingItem, pendingSignature: file });
+  };
+  const clear = () => (pending ? setEditingItem({ ...editingItem, pendingSignature: null }) : set({ certificateSignatureUrl: '' }));
+
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-col gap-4 rounded-md border border-line bg-surface p-4">
+      <legend className="px-1 text-[0.88rem] font-semibold text-ink">E-sertifikat</legend>
+      <CheckField checked={Boolean(item.certificateEnabled)} onChange={(checked) => set({ certificateEnabled: checked })} label="Terbitkan e-sertifikat"
+        description="Peserta yang tercatat hadir bisa mengunduh sertifikat (PDF/PNG) dari Cek status pendaftaran. Sertifikat memuat QR verifikasi." />
+      {item.certificateEnabled && (
+        <>
+          {untrackedForm && (
+            <div className="flex items-start gap-3 rounded-md border border-gold-line bg-gold-tint px-4 py-3 text-[0.86rem] text-ink">
+              <AlertCircle size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-gold-ink" />
+              <div>
+                <p className="m-0 font-semibold">Pelacakan status formulir dimatikan</p>
+                <p className="m-0 mt-0.5">Peserta “{untrackedForm.title}” tidak bisa mencari sertifikatnya lewat Cek status. Tautan sertifikat hanya tampil sekali setelah mendaftar; bila hilang, kirimkan dari daftar Check-in. Nyalakan pelacakan status di formulir agar peserta bisa mencarinya sendiri.</p>
+              </div>
+            </div>
+          )}
+          <Field label="Tanda tangan di sertifikat"
+            hint={withSignature ? 'Gambar tanda tangan dicetak di atas garis. Tanpa gambar, garis dibiarkan kosong untuk ditandatangani manual.' : 'Tanpa garis tanda tangan. Keaslian dibuktikan lewat QR verifikasi.'}>
+            <Select id="edit-ev-cert-mode" value={withSignature ? 'with' : 'without'} onChange={(e) => set({ certificateWithSignature: e.target.value === 'with' })}>
+              <option value="with">Pakai tanda tangan</option>
+              <option value="without">Tanpa tanda tangan</option>
+            </Select>
+          </Field>
+          {withSignature && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                {shown && <img src={shown} alt="Pratinjau tanda tangan" className="h-16 w-40 rounded-md border border-line bg-white object-contain p-1" />}
+                <FileButton icon={<ImageIcon size={15} aria-hidden="true" />} accept={SIGNATURE_TYPES.join(',')} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }}>
+                  {shown ? 'Ganti gambar tanda tangan' : 'Unggah gambar tanda tangan'}
+                </FileButton>
+                {shown && <Button size="sm" variant="ghost" onClick={clear} icon={<Trash2 size={15} aria-hidden="true" />}>{pending ? 'Batalkan gambar baru' : 'Hapus gambar'}</Button>}
+              </div>
+              <p className="m-0 text-[0.82rem] text-muted">
+                {pending ? <>Gambar baru <strong>{pending.name}</strong> diunggah saat Anda menyimpan perubahan. </> : null}
+                PNG, JPG, atau WebP, maksimal 2 MB. Pakai hanya dengan izin pemilik tanda tangan, karena gambarnya bisa dilihat siapa pun yang membuka sertifikat.
+              </p>
+            </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={withSignature ? 'Nama penanda tangan' : 'Nama penerbit'} hint="Kosongkan untuk memakai “Bapekkris”">
+              <Input maxLength={80} {...bind('certificateSignerName')} />
+            </Field>
+            <Field label={withSignature ? 'Jabatan penanda tangan' : 'Jabatan atau unit penerbit'} hint="Mis. Ketua Bapekkris">
+              <Input maxLength={80} {...bind('certificateSignerTitle')} />
+            </Field>
+          </div>
+        </>
+      )}
+    </fieldset>
+  );
+}
 
 /** Fields of the edit dialog for `event` items. */
 export default function EventFields() {
@@ -27,7 +103,7 @@ export default function EventFields() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Field label="Nama acara" required><Input {...bind('title')} /></Field>
+      <Field label="Nama acara" required><Input id="edit-ev-title" {...bind('title')} /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Mulai (WIB)" required error={orderInvalid ? ORDER_ERROR : undefined}>
           <Input type="datetime-local" value={start} max={end || undefined} onChange={(e) => setSchedule(e.target.value, item.endDate || '')} />
@@ -94,6 +170,8 @@ export default function EventFields() {
           <Input type="number" min="1" placeholder="Contoh: 100" value={item.maxQuota ?? ''} onChange={(e) => set({ maxQuota: numberOrBlank(e.target.value) })} />
         </Field>
       )}
+
+      <CertificateFields />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface p-3">
         <div className="min-w-0">

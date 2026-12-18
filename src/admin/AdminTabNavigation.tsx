@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, History, Calendar, CalendarDays, ClipboardList, Download, Eye, FileCheck2, HandHeart, Image as ImageIcon, Layers, LogOut, MessageSquare, MonitorPlay, Music, Shield, ShieldCheck, Users } from 'lucide-react';
+import { Activity, BarChart3, BookOpen, History, Calendar, CalendarDays, ClipboardList, Download, Eye, FileCheck2, HandHeart, Image as ImageIcon, Layers, LogOut, MessageSquare, MonitorPlay, Music, Shield, ShieldCheck, Target, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Sheet, cn } from '../ui';
 import { DIVISION_ADMIN_TABS } from './adminConstants';
@@ -17,7 +17,8 @@ export default function AdminTabNavigation({ onLogout }: { onLogout?: () => void
     { title: 'Acara & pendaftaran', items: [
       { id: 'events', label: 'Ibadah & acara', icon: CalendarDays, count: events.length },
       { id: 'forms', label: 'Formulir', icon: ClipboardList, count: forms.length },
-      { id: 'submissions', label: 'Data pendaftaran', icon: FileCheck2, count: submissions.length + applications.length }
+      { id: 'submissions', label: 'Data pendaftaran', icon: FileCheck2, count: submissions.length + applications.length },
+      { id: 'impact', label: 'Dampak program', icon: Target }
     ] },
     { title: 'Organisasi', items: [
       { id: 'members', label: 'Pengurus & pelayan', icon: Users, count: members.length },
@@ -32,7 +33,8 @@ export default function AdminTabNavigation({ onLogout }: { onLogout?: () => void
       { id: 'gallery', label: 'Galeri kegiatan', icon: ImageIcon, count: galleries.length },
       { id: 'assets', label: 'Aset & logo', icon: Download, count: brandAssets.length },
       { id: 'faqs', label: 'Panduan & FAQ', icon: MessageSquare, count: faqs.length },
-      { id: 'prayers', label: 'Pokok doa', icon: HandHeart }
+      { id: 'prayers', label: 'Pokok doa', icon: HandHeart },
+      { id: 'pulse', label: 'Pulse survey', icon: Activity }
     ] },
     { title: 'Pengaturan', items: [
       { id: 'visitors', label: 'Statistik pengunjung', icon: BarChart3 },
@@ -58,7 +60,7 @@ export default function AdminTabNavigation({ onLogout }: { onLogout?: () => void
               const active = t.id === current.id;
               return (
                 <li key={t.id}>
-                  <button type="button" aria-current={active ? 'page' : undefined} onClick={() => { setActiveTab(t.id); onPick?.(); }}
+                  <button type="button" aria-current={active ? 'page' : undefined} data-admin-tab={t.id} onClick={() => { setActiveTab(t.id); onPick?.(); }}
                     className={cn('flex w-full cursor-pointer items-center gap-2.5 rounded-md border-0 px-3 py-2 text-left text-[0.88rem] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navy-ink',
                       active ? 'bg-navy-tint font-semibold text-navy-ink' : 'bg-transparent text-muted hover:bg-subtle hover:text-ink')}>
                     <Icon size={16} aria-hidden="true" className="shrink-0" />

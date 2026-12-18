@@ -9,6 +9,7 @@ import { DEFAULT_FILE_ACCEPT, TEXTAREA_MAX_LENGTH, TEXT_MAX_LENGTH } from '../fo
 import { useDynamicFormContext } from '../DynamicFormContext';
 import { PostSubmissionNotes } from './PostSubmissionNotes';
 import RegistrationQr from '../../shared/RegistrationQr';
+import CertificateLinkCard from '../../certificate/CertificateLinkCard';
 
 function Alert({ tone, icon, children }: { tone: 'danger' | 'gold' | 'success'; icon: ReactNode; children: ReactNode }) {
   return (
@@ -40,6 +41,7 @@ function SubmittedView() {
   const tracked = currentForm?.requiresTracking !== false;
   // Same rule as submit_form: on the event day this submission was already checked in by the server
   const checkedInEvent = autoCheckInActive(currentForm, events) ? connectedEventOfForm(currentForm, events) : null;
+  const issuesCertificate = Boolean(connectedEventOfForm<{ id: string; certificateEnabled?: boolean }>(currentForm, events as { id: string; certificateEnabled?: boolean }[])?.certificateEnabled);
   const reset = () => { setIsSubmitted(false); setFormData({}); setFileData({}); };
   return (
     <div className="flex flex-col items-center gap-5 py-6 text-center">
@@ -66,6 +68,7 @@ function SubmittedView() {
       ) : (
         <p className="max-w-[56ch] text-[0.9rem] text-muted">Formulir ini tidak memerlukan pelacakan status. Tim kami akan memproses tanggapan Anda sesuai ketentuan.</p>
       )}
+      {!tracked && lastSubmittedId && issuesCertificate && <CertificateLinkCard registrationId={lastSubmittedId} />}
       <div className="w-full max-w-xl"><PostSubmissionNotes notes={currentForm?.notes} /></div>
       <div className="flex flex-wrap justify-center gap-3">
         <Button variant="secondary" onClick={reset}>Kirim formulir lainnya</Button>

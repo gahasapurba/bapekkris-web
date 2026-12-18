@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTabUrl, parseLocationRoute } from './appNavigation';
+import { buildTabUrl, certificateUrl, parseLocationRoute } from './appNavigation';
 
 const route = (url: string) => {
   const u = new URL(url, 'https://example.test');
@@ -25,6 +25,14 @@ describe('parseLocationRoute', () => {
     expect(route('/admin/').tab).toBe('admin');
     expect(route('/#admin').tab).toBe('admin');
     expect(route('/#does-not-exist').tab).toBe('home');
+  });
+});
+
+describe('certificate links', () => {
+  it('open the certificate of exactly that registration', () => {
+    const id = 'sub-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const parsed = route(certificateUrl(id));
+    expect([parsed.tab, parsed.certificateId, parsed.formId, parsed.eventId]).toEqual(['sertifikat', id, null, null]);
   });
 });
 

@@ -6,6 +6,7 @@ import { getUnifiedEventAttendees, isFormConnectedToEvent } from '../../../utils
 import { Badge, Button, ButtonLink, Dialog, Field, Input, Select } from '../../../ui';
 import { downloadIcs, googleCalendarUrl } from '../calendarExport';
 import { useProgramSectionContext } from '../ProgramSectionContext';
+import { certificateUrl } from '../../../lib/appNavigation';
 import RegistrationQr from '../../shared/RegistrationQr';
 
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
@@ -105,6 +106,9 @@ export default function EventDetailModal() {
               </p>
             )}
             {lastRsvpCode && <RegistrationQr code={lastRsvpCode} />}
+            {lastRsvpCode && evt.certificateEnabled && (
+              <p className="m-0 text-center text-[0.86rem] text-muted">Setelah tercatat hadir, e-sertifikat dapat dibuka di <a className="font-semibold text-navy-ink underline underline-offset-2" href={certificateUrl(lastRsvpCode)}>tautan sertifikat Anda</a>. Simpan tautannya.</p>
+            )}
             <form onSubmit={handleOpenConfirmRsvp} noValidate className="grid gap-4 sm:grid-cols-2">
               <Field label="Nama lengkap" required error={rsvpErrors.rsvpName} className="sm:col-span-2">
                 <Input maxLength={120} value={rsvpName} onChange={(e) => { setRsvpName(e.target.value); if (rsvpErrors.rsvpName) setRsvpErrors((prev) => ({ ...prev, rsvpName: undefined })); }} />

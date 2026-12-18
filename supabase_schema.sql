@@ -1742,3 +1742,206 @@ REVOKE ALL ON FUNCTION public.submit_form(TEXT, JSONB, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.submit_form(TEXT, JSONB, JSONB) TO anon, authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';
+
+-- ==============================================================================
+-- E-sertifikat acara (pilihan tanda tangan + verifikasi)
+-- Sumber: supabase/migrations/20261218030000_event_certificates.sql
+-- ==============================================================================
+
+-- E-sertifikat acara (sama dengan cnt-it-apd-web, disetujui pemilik 18 Des 2026). Aditif & idempoten; data lama tidak berubah.
+--   * events.certificate_enabled (bawaan mati), nama & jabatan penanda tangan.
+--   * events.certificate_with_signature / certificate_signature_url: pilihan per acara
+--       - pakai tanda tangan, gambar diunggah : gambar dicetak di atas garis
+--       - pakai tanda tangan, tanpa gambar    : garis kosong untuk ditandatangani manual
+--       - tanpa tanda tangan                  : tanpa garis; keaslian dibuktikan QR verifikasi
+--   * get_certificate(): publik, berdasarkan ID pendaftaran (sub-… / rsvp-…, UUID acak = kunci). Nama dan data
+--     sertifikat hanya dikembalikan bila peserta sudah tercatat hadir DAN sertifikat acara diaktifkan.
+
+ALTER TABLE public.events
+    ADD COLUMN IF NOT EXISTS certificate_enabled BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS certificate_signer_name TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS certificate_signer_title TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS certificate_with_signature BOOLEAN NOT NULL DEFAULT true,
+    ADD COLUMN IF NOT EXISTS certificate_signature_url TEXT NOT NULL DEFAULT '';
+
+-- Nama peserta dari isian: kolom berlabel nama/name, selain itu kolom pertama yang bukan berkas.
+-- Isian lama disimpan dengan kunci label, yang baru dengan kunci id.
+CREATE OR REPLACE FUNCTION public.submission_participant_name(p_form public.forms, p_data JSONB)
+RETURNS TEXT LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+    SELECT coalesce((
+        SELECT coalesce(nullif(btrim(p_data->>(fld->>'id')), ''), nullif(btrim(p_data->>(fld->>'label')), ''))
+        FROM jsonb_array_elements(coalesce(p_form.fields, '[]'::jsonb)) WITH ORDINALITY AS t(fld, ord)
+        WHERE coalesce(fld->>'type', '') <> 'file'
+        ORDER BY (coalesce(fld->>'label', '') ~* '(nama|name)') DESC, ord
+        LIMIT 1
+    ), 'Peserta');
+$$;
+
+-- status: 'issued' | 'not_checked_in' | 'not_enabled' | (tanpa baris = ID tidak dikenal)
+DROP FUNCTION IF EXISTS public.get_certificate(TEXT);
+CREATE FUNCTION public.get_certificate(p_registration_id TEXT)
+RETURNS TABLE (
+    status TEXT, registration_id TEXT, participant_name TEXT, event_id TEXT, event_title TEXT, event_start TEXT, event_end TEXT,
+    event_location TEXT, checked_in_at TIMESTAMPTZ, signer_name TEXT, signer_title TEXT,
+    with_signature BOOLEAN, signature_url TEXT
+)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+#variable_conflict use_column
+DECLARE
+    v_id TEXT := btrim(coalesce(p_registration_id, ''));
+    v_event public.events%ROWTYPE;
+    v_event_id TEXT;
+    v_name TEXT;
+    v_checked TIMESTAMPTZ;
+BEGIN
+    IF char_length(v_id) NOT BETWEEN 8 AND 80 THEN
+        RETURN;
+    END IF;
+    IF v_id LIKE 'rsvp-%' THEN
+        SELECT r.event_id, r.attendee_name, r.checked_in_at INTO v_event_id, v_name, v_checked
+        FROM public.event_rsvps r WHERE r.id = v_id;
+    ELSE
+        SELECT f.event_id, public.submission_participant_name(f, s.data), s.checked_in_at INTO v_event_id, v_name, v_checked
+        FROM public.submissions s JOIN public.forms f ON f.id = s.form_id
+        WHERE s.id = v_id AND f.is_event_connected AND s.status NOT IN ('Rejected', 'Ditolak');
+    END IF;
+    IF v_event_id IS NULL THEN
+        RETURN;
+    END IF;
+    SELECT * INTO v_event FROM public.events WHERE id = v_event_id;
+    IF NOT FOUND THEN
+        RETURN;
+    END IF;
+
+    IF NOT v_event.certificate_enabled THEN
+        RETURN QUERY SELECT 'not_enabled'::TEXT, v_id, NULL::TEXT, v_event.id, v_event.title, NULL::TEXT, NULL::TEXT, NULL::TEXT, NULL::TIMESTAMPTZ, NULL::TEXT, NULL::TEXT, NULL::BOOLEAN, NULL::TEXT;
+    ELSIF v_checked IS NULL THEN
+        RETURN QUERY SELECT 'not_checked_in'::TEXT, v_id, NULL::TEXT, v_event.id, v_event.title, NULL::TEXT, NULL::TEXT, NULL::TEXT, NULL::TIMESTAMPTZ, NULL::TEXT, NULL::TEXT, NULL::BOOLEAN, NULL::TEXT;
+    ELSE
+        RETURN QUERY SELECT 'issued'::TEXT, v_id, btrim(v_name), v_event.id, v_event.title, v_event.start_date, v_event.end_date,
+            coalesce(v_event.location, ''), v_checked, v_event.certificate_signer_name, v_event.certificate_signer_title,
+            v_event.certificate_with_signature, CASE WHEN v_event.certificate_with_signature THEN v_event.certificate_signature_url ELSE '' END;
+    END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.submission_participant_name(public.forms, JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_certificate(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submission_participant_name(public.forms, JSONB) TO service_role;
+GRANT EXECUTE ON FUNCTION public.get_certificate(TEXT) TO anon, authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';
+
+-- ==============================================================================
+-- Pulse survey anonim
+-- Sumber: supabase/migrations/20261218040000_pulse_survey.sql
+-- ==============================================================================
+
+-- Pulse survey (sama dengan cnt-it-apd-web, disetujui pemilik 18 Des 2026). Aditif & idempoten.
+--   * pulse_surveys: survei yang dibuat super admin. Pengunjung hanya melihat survei yang dibuka.
+--   * pulse_responses: jawaban anonim (skor 0–10, komentar opsional, divisi opsional). Tidak menyimpan nama,
+--     email, IP, atau ID perangkat mentah: respondent_key = SHA-256(survei + ID perangkat acak dari browser),
+--     hanya untuk mencegah satu perangkat menjawab dua kali, dan tidak bisa dibaca dari klien (grant per kolom).
+--   * submit_pulse(): satu-satunya jalan menulis jawaban (survei dibuka & belum lewat tenggat; batas seluruh
+--     situs 300 jawaban / 10 menit). Tidak ada batas per IP: pengunjung di satu jaringan berbagi IP.
+--   * Hanya super admin yang membaca jawaban; dashboard menyamarkan divisi dengan < 5 jawaban.
+
+CREATE TABLE IF NOT EXISTS public.pulse_surveys (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL CHECK (char_length(btrim(title)) BETWEEN 3 AND 140),
+    question TEXT NOT NULL CHECK (char_length(btrim(question)) BETWEEN 10 AND 300),
+    comment_prompt TEXT NOT NULL DEFAULT 'Apa alasan utama di balik skor Anda?' CHECK (char_length(comment_prompt) <= 200),
+    is_open BOOLEAN NOT NULL DEFAULT false,
+    closes_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.pulse_responses (
+    id BIGSERIAL PRIMARY KEY,
+    survey_id TEXT NOT NULL REFERENCES public.pulse_surveys(id) ON DELETE CASCADE,
+    score SMALLINT NOT NULL CHECK (score BETWEEN 0 AND 10),
+    comment TEXT NOT NULL DEFAULT '' CHECK (char_length(comment) <= 1000),
+    division_id TEXT REFERENCES public.divisions(id) ON DELETE SET NULL,
+    respondent_key TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (survey_id, respondent_key)
+);
+CREATE INDEX IF NOT EXISTS idx_pulse_responses_survey ON public.pulse_responses (survey_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pulse_responses_time ON public.pulse_responses (created_at);
+CREATE INDEX IF NOT EXISTS idx_pulse_responses_division_id ON public.pulse_responses (division_id);
+
+ALTER TABLE public.pulse_surveys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pulse_responses ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.pulse_surveys FROM anon, authenticated;
+GRANT SELECT ON public.pulse_surveys TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.pulse_surveys TO authenticated;
+GRANT ALL ON public.pulse_surveys TO service_role;
+
+REVOKE ALL ON public.pulse_responses FROM anon, authenticated;
+REVOKE ALL ON SEQUENCE public.pulse_responses_id_seq FROM anon, authenticated;
+-- Per kolom: respondent_key tidak ikut
+GRANT SELECT (id, survey_id, score, comment, division_id, created_at) ON public.pulse_responses TO authenticated;
+GRANT ALL ON public.pulse_responses TO service_role;
+GRANT ALL ON SEQUENCE public.pulse_responses_id_seq TO service_role;
+
+DROP POLICY IF EXISTS "Public read open pulse surveys" ON public.pulse_surveys;
+CREATE POLICY "Public read open pulse surveys" ON public.pulse_surveys FOR SELECT USING (is_open OR public.is_super_admin());
+DROP POLICY IF EXISTS "Super admin insert pulse surveys" ON public.pulse_surveys;
+CREATE POLICY "Super admin insert pulse surveys" ON public.pulse_surveys FOR INSERT TO authenticated WITH CHECK (public.is_super_admin());
+DROP POLICY IF EXISTS "Super admin update pulse surveys" ON public.pulse_surveys;
+CREATE POLICY "Super admin update pulse surveys" ON public.pulse_surveys FOR UPDATE TO authenticated USING (public.is_super_admin()) WITH CHECK (public.is_super_admin());
+DROP POLICY IF EXISTS "Super admin delete pulse surveys" ON public.pulse_surveys;
+CREATE POLICY "Super admin delete pulse surveys" ON public.pulse_surveys FOR DELETE TO authenticated USING (public.is_super_admin());
+
+DROP POLICY IF EXISTS "Super admin read pulse responses" ON public.pulse_responses;
+CREATE POLICY "Super admin read pulse responses" ON public.pulse_responses FOR SELECT TO authenticated USING (public.is_super_admin());
+
+CREATE OR REPLACE FUNCTION public.submit_pulse(p_survey_id TEXT, p_score INT, p_comment TEXT, p_division_id TEXT, p_device_id TEXT)
+RETURNS TEXT LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    v_survey public.pulse_surveys%ROWTYPE;
+    v_key TEXT;
+    v_division TEXT := nullif(btrim(coalesce(p_division_id, '')), '');
+    v_rows INT;
+BEGIN
+    IF p_score IS NULL OR p_score NOT BETWEEN 0 AND 10
+       OR char_length(coalesce(p_device_id, '')) NOT BETWEEN 8 AND 64
+       OR char_length(coalesce(p_comment, '')) > 1000 THEN
+        RAISE EXCEPTION 'INVALID_PAYLOAD';
+    END IF;
+    SELECT * INTO v_survey FROM public.pulse_surveys WHERE id = p_survey_id;
+    IF NOT FOUND OR NOT v_survey.is_open OR (v_survey.closes_at IS NOT NULL AND v_survey.closes_at <= now()) THEN
+        RAISE EXCEPTION 'SURVEY_CLOSED';
+    END IF;
+    IF v_division IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.divisions WHERE id = v_division) THEN
+        v_division := NULL;
+    END IF;
+    IF (SELECT count(*) FROM public.pulse_responses WHERE created_at > now() - INTERVAL '10 minutes') >= 300 THEN
+        RAISE EXCEPTION 'RATE_LIMITED';
+    END IF;
+
+    v_key := encode(sha256(convert_to(p_survey_id || '|' || p_device_id, 'UTF8')), 'hex');
+    INSERT INTO public.pulse_responses (survey_id, score, comment, division_id, respondent_key)
+    VALUES (p_survey_id, p_score, btrim(coalesce(p_comment, '')), v_division, v_key)
+    ON CONFLICT (survey_id, respondent_key) DO NOTHING;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows = 0 THEN
+        RAISE EXCEPTION 'ALREADY_RESPONDED';
+    END IF;
+    RETURN 'ok';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.submit_pulse(TEXT, INT, TEXT, TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_pulse(TEXT, INT, TEXT, TEXT, TEXT) TO anon, authenticated, service_role;
+
+-- Perubahan survei oleh admin masuk log aktivitas; updated_at diisi database
+DROP TRIGGER IF EXISTS trg_audit_pulse_surveys ON public.pulse_surveys;
+CREATE TRIGGER trg_audit_pulse_surveys AFTER INSERT OR UPDATE OR DELETE ON public.pulse_surveys
+    FOR EACH ROW EXECUTE FUNCTION public.log_admin_change();
+DROP TRIGGER IF EXISTS trg_touch_updated_at ON public.pulse_surveys;
+CREATE TRIGGER trg_touch_updated_at BEFORE UPDATE ON public.pulse_surveys
+    FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
+
+NOTIFY pgrst, 'reload schema';

@@ -379,8 +379,22 @@ export default function EditItemModal() {
                 }
                 const pesertaVal = (editingItem.item.peserta || editingItem.item.kpi || '').trim();
                 const calculatedDate = formatWibEventRange(editingItem.item.startDate, editingItem.item.endDate);
+                let signatureUrl = editingItem.item.certificateSignatureUrl || '';
+                if (editingItem.pendingSignature && editingItem.item.certificateEnabled && editingItem.item.certificateWithSignature !== false) {
+                  setIsUploadingMedia(true);
+                  showToast('Mengunggah gambar tanda tangan...');
+                  try {
+                    signatureUrl = await uploadMediaToCloud(editingItem.pendingSignature, 'assets');
+                  } catch (err) {
+                    showToast('Gagal mengunggah tanda tangan: ' + ((err as Error).message || 'Error jaringan'), 'error');
+                    return;
+                  } finally {
+                    setIsUploadingMedia(false);
+                  }
+                }
                 onUpdateEvent({
                   ...editingItem.item,
+                  certificateSignatureUrl: signatureUrl,
                   kategori: catVal,
                   category: catVal,
                   badge: catVal,

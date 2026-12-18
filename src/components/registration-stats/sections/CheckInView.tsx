@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, Camera, CameraOff, CheckCircle2, Download, RotateCcw, ScanLine, Search, XCircle } from 'lucide-react';
+import { AlertTriangle, Award, Camera, CameraOff, CheckCircle2, Download, RotateCcw, ScanLine, Search, XCircle } from 'lucide-react';
+import { certificateUrl } from '../../../lib/appNavigation';
 import { checkInRegistration, undoCheckIn, type CheckInResult } from '../../../lib/supabase';
 import { autoCheckInMode } from '../../../utils/eventDay';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
@@ -126,6 +127,9 @@ export default function CheckInView() {
         </form>
 
         {resultCard}
+        {event.certificateEnabled && (
+          <p className="flex items-start gap-2 text-[0.86rem] text-muted"><Award size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-gold-ink" />E-sertifikat aktif: peserta yang sudah check-in dapat mengunduh sertifikat dari halaman status pendaftarannya.</p>
+        )}
       </Card>
       <SelfCheckInPanel event={event} hasForm={Boolean(connectedForm)} fields={formFields} />
       </div>
@@ -149,9 +153,13 @@ export default function CheckInView() {
                   <p className="truncate font-semibold text-ink">{a.name}</p>
                   <p className="truncate font-mono text-[0.76rem] text-dim">{a.id}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   {a.checkedInAt ? (
                     <>
+                      {event.certificateEnabled && (
+                        <a href={certificateUrl(a.id)} target="_blank" rel="noopener noreferrer" aria-label={`Sertifikat ${a.name} (tab baru)`}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8rem] font-semibold text-navy-ink hover:bg-subtle"><Award size={14} aria-hidden="true" />Sertifikat</a>
+                      )}
                       <Badge tone="success" title={formatWibTimestamp(a.checkedInAt).exact}>Hadir · {formatWibTimestamp(a.checkedInAt).exact.split(' - ')[1] || ''}</Badge>
                       <Button size="sm" variant="ghost" icon={<RotateCcw size={14} aria-hidden="true" />} onClick={() => undo(a.id)} aria-label={`Batal check-in: ${a.name}`}>Batal</Button>
                     </>

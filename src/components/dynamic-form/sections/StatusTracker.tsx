@@ -1,13 +1,15 @@
-import { Lock, Search, X } from 'lucide-react';
+import { Award, Lock, Search, X } from 'lucide-react';
+import { certificateUrl, useAppNavigate } from '../../../lib/appNavigation';
 import { formatWibTimestamp } from '../../../utils/dateUtils';
 import { getFormFields } from '../../../utils/formMeta';
-import { Badge, Card, Input } from '../../../ui';
+import { Badge, ButtonLink, Card, Input } from '../../../ui';
 import { useDynamicFormContext } from '../DynamicFormContext';
 import { submissionStatus } from '../submissionStatus';
 import RegistrationQr from '../../shared/RegistrationQr';
 
 export default function StatusTracker() {
   const { dynamicSearchKeysString, forms, hasConfiguredIndex, isTracking, matchedSubmissions, setStatusQuery, statusQuery, trackingActiveForms, trimmedStatusQuery } = useDynamicFormContext();
+  const navigateTo = useAppNavigate();
   const keyLabel = hasConfiguredIndex ? `${dynamicSearchKeysString} lengkap atau ID pendaftaran (sub-…)` : 'ID pendaftaran (sub-…)';
   return (
     <section id="status-tracker-section" aria-labelledby="tracker-title" className="mx-auto w-full max-w-[820px] scroll-mt-24">
@@ -66,10 +68,17 @@ export default function StatusTracker() {
                   ? <div className="rounded-md border border-info-line bg-info-tint px-4 py-3"><p className="text-[0.76rem] font-semibold uppercase tracking-[0.1em] text-info">Catatan panitia</p><p className="mt-1 whitespace-pre-line text-ink">{sub.adminNotes}</p></div>
                   : <p className="text-[0.86rem] italic text-dim">Belum ada catatan dari panitia. Silakan cek kembali secara berkala.</p>}
                 {parentForm?.isEventConnected && !['Rejected', 'Ditolak'].includes(sub.status) && (
-                  <details className="group">
-                    <summary className="cursor-pointer text-[0.88rem] font-semibold text-navy-ink">Tampilkan QR check-in acara</summary>
-                    <div className="mt-3 flex justify-center"><RegistrationQr code={sub.id} /></div>
-                  </details>
+                  <div className="flex flex-col gap-3 border-t border-line pt-3">
+                    <details className="group">
+                      <summary className="cursor-pointer text-[0.88rem] font-semibold text-navy-ink">Tampilkan QR check-in acara</summary>
+                      <div className="mt-3 flex justify-center"><RegistrationQr code={sub.id} /></div>
+                    </details>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="m-0 max-w-[46ch] text-[0.86rem] text-muted">Setelah hadir, e-sertifikat bisa diunduh di sini bila panitia menyediakannya.</p>
+                      <ButtonLink href={certificateUrl(sub.id)} size="sm" variant="secondary" icon={<Award size={14} aria-hidden="true" />}
+                        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigateTo(certificateUrl(sub.id)); }}>Lihat e-sertifikat</ButtonLink>
+                    </div>
+                  </div>
                 )}
               </div>
             );
