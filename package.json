@@ -42,7 +42,7 @@
     "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^6.2.0",
+    "vite": "^6.4.6",
     "vite-plugin-pwa": "^0.21.2",
     "vitest": "^4.1.12",
     "workbox-window": "^7.3.0"
